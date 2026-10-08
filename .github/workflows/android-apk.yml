@@ -51,6 +51,17 @@ jobs:
             for (const [name, value] of Object.entries(keys)) console.log(name + " key: " + (value ? "set" : "EMPTY (sample data)"));
           '
 
+      # Gradle downloads the NDK once with no retry, and a truncated download
+      # fails the build, so install it up front with retries.
+      - name: Install NDK
+        run: |
+          ndk=$(sed -n 's/.*ndkVersion = "\(.*\)"/\1/p' android/build.gradle)
+          for i in 1 2 3; do
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" > /dev/null && exit 0
+            sleep $((i * 10))
+          done
+          exit 1
+
       # Release build bundles the JS (no Metro needed) and is signed with the
       # repo's debug keystore. arm64 only: every current phone, smaller APK,
       # faster build.
