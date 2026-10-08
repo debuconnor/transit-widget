@@ -74,7 +74,11 @@ enum TransitAPI {
   private static func getJSON(_ url: URL) async throws -> [String: Any] {
     var request = URLRequest(url: url)
     request.timeoutInterval = 5
-    let (data, _) = try await URLSession.shared.data(for: request)
+    let (data, response) = try await URLSession.shared.data(for: request)
+    // An invalid bus key comes back as HTTP 401 with a JSON body.
+    if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+      throw URLError(.badServerResponse)
+    }
     return (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
   }
 
@@ -89,6 +93,10 @@ enum TransitAPI {
     comps.percentEncodedQuery = comps.percentEncodedQuery?
       .replacingOccurrences(of: "+", with: "%2B")
     let json = try await getJSON(comps.url!)
+    // headerCd "4" means no result; anything else non-zero is an error.
+    let headerCd = (json["msgHeader"] as? [String: Any])?["headerCd"] as? String
+    if headerCd == "4" { return "도착 정보 없음" }
+    if headerCd != "0" { throw URLError(.cannotParseResponse) }
     let items = (json["msgBody"] as? [String: Any])?["itemList"] as? [[String: Any]] ?? []
     if items.isEmpty { return "도착 정보 없음" }
     return items
