@@ -44,10 +44,48 @@ npm run android
 cd ios && bundle install && bundle exec pod install && cd .. && npm run ios
 ```
 
-iOS signing: the app (`com.transitwidget`) and widget (`com.transitwidget.widget`)
-both use the App Group `group.com.transitwidget`. Set your team on both targets
-in Xcode; if you change the bundle ids, register a matching App Group and update
-`kAppGroup` in `WidgetBridge.mm` and `appGroup` in `TransitAPI.swift`.
+iOS signing: the app's bundle id, the widget's (`<prefix>.widget`) and the App
+Group (`group.<prefix>`) all come from the project-level build setting
+`APP_ID_PREFIX` (default `com.transitwidget`). Change only that setting and set
+your team on both targets.
+
+## Installing on your own phones for free
+
+### Android (nothing to install on the computer)
+
+The `Android APK` workflow builds a release APK (JS bundled, arm64 only,
+signed with the repo's debug keystore) in GitHub Actions.
+
+1. Optional: add repo secrets `SEOUL_BUS_KEY` (data.go.kr *Decoding* key) and
+   `SEOUL_BIKE_KEY` under Settings → Secrets and variables → Actions. Without
+   them the app shows sample data.
+2. Actions → Android APK → Run workflow (it also runs on every push to `main`).
+3. On the phone, sign in to github.com, open Releases → `android-latest`, tap
+   `transit-widget.apk`, and allow installing from the browser when asked.
+   The APK contains the API keys, so don't share it.
+
+### iPhone (Mac + Xcode + free Apple ID)
+
+A free Apple ID ("Personal Team") can install to your own iPhone, but the
+install expires after 7 days (re-run from Xcode to renew) and allows 3 apps
+per device and 10 App IDs per 7 days. This app uses 2 App IDs (app + widget).
+
+1. Install Xcode from the App Store, then `npm install` and
+   `cd ios && bundle install && bundle exec pod install`.
+2. Put the keys in `src/config/keys.local.ts`.
+3. Open `ios/TransitWidget.xcworkspace`. Xcode → Settings → Accounts → add
+   your Apple ID.
+4. Select the project → Build Settings → set `APP_ID_PREFIX` to something only
+   you use, e.g. `com.<github-login>.transitwidget` (`com.transitwidget` is
+   probably taken).
+5. For both targets (TransitWidget, TransitWidgetExtension) → Signing &
+   Capabilities → Team = your Personal Team.
+6. Connect the iPhone by cable, enable Developer Mode on it (Settings →
+   Privacy & Security), pick it as the run destination, choose the Release
+   scheme configuration (Product → Scheme → Edit Scheme → Run → Build
+   Configuration) so the JS is bundled, and press Run.
+7. On the iPhone: Settings → General → VPN & Device Management → trust your
+   Apple ID.
 
 ## Refresh limits
 
