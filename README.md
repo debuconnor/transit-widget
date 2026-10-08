@@ -67,3 +67,12 @@ Runs the app's own `src/api` code in Node behind a small local server (the
 Seoul APIs don't allow browser CORS), with a page to search stops/stations and
 see arrivals and bike counts. It checks the JS logic only; the widgets' Swift
 and Kotlin copies still need a device build.
+
+## App screen preview
+
+`npm run preview` renders the RN app in a browser (react-native-web, port
+8091) with an in-memory WidgetBridge, for checking screen layouts without a
+simulator. Native widget layouts still need Xcode / Android Studio.
+
+Android widget logic has JVM unit tests in `android/app/src/test`
+(`./gradlew test`).
