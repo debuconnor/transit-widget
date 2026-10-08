@@ -1,0 +1,15 @@
+# Free Render web service for the API check page (web/server.ts), so it can be
+# opened from anywhere. API keys are asked for on first deploy and stay on the server.
+services:
+  - type: web
+    name: transit-widget-check
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm run web
+    envVars:
+      - key: SEOUL_BUS_KEY
+        sync: false
+      - key: SEOUL_BIKE_KEY
+        sync: false
