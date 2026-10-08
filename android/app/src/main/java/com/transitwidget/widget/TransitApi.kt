@@ -67,6 +67,12 @@ object TransitApi {
       "http://ws.bus.go.kr/api/rest/stationinfo/getStationByUid" +
         "?serviceKey=${URLEncoder.encode(key, "UTF-8")}&arsId=$arsId&resultType=json"
     )
+    // headerCd "4" means no result; anything else non-zero is an error.
+    when (res.optJSONObject("msgHeader")?.optString("headerCd")) {
+      "0" -> {}
+      "4" -> return "도착 정보 없음"
+      else -> throw IllegalStateException("Bus API error")
+    }
     val items = res.optJSONObject("msgBody")?.optJSONArray("itemList") ?: return "도착 정보 없음"
     return (0 until items.length()).map { items.getJSONObject(it) }
       .map { it.getString("rtNm") to it.getString("arrmsg1") }
