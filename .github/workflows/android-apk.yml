@@ -6,7 +6,7 @@ name: Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, claude/project-thread-xthr4v]
+    branches: [main]
     paths-ignore: ['**.md', 'web/**']
 
 permissions:
