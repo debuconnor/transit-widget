@@ -55,3 +55,15 @@ in Xcode; if you change the bundle ids, register a matching App Group and update
   10 minutes; opening the app reloads it immediately.
 - Android: `updatePeriodMillis` cannot go below 30 minutes; the widget has a
   새로고침 button.
+
+## API check page (no Xcode / Android SDK needed)
+
+```sh
+npm run web            # http://localhost:8090
+SEOUL_BIKE_KEY=... SEOUL_BUS_KEY=... npm run web   # or use keys.local.ts
+```
+
+Runs the app's own `src/api` code in Node behind a small local server (the
+Seoul APIs don't allow browser CORS), with a page to search stops/stations and
+see arrivals and bike counts. It checks the JS logic only; the widgets' Swift
+and Kotlin copies still need a device build.

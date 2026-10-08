@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>대중교통 알리미 API 확인</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { max-width: 720px; margin: 0 auto; padding: 16px; }
+  section { margin-bottom: 24px; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; padding: 8px; }
+  button { padding: 8px 12px; }
+  li { padding: 4px 0; }
+  li button { margin-left: 8px; padding: 2px 8px; }
+  .mock { background: #fff4d6; color: #333; padding: 8px; }
+  .error { color: #c62828; }
+  pre { white-space: pre-wrap; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>대중교통 알리미 API 확인</h1>
+<p id="status"></p>
+
+<section>
+  <h2>🚌 버스 정류장</h2>
+  <form id="bus-form"><input name="q" placeholder="정류장 이름 (예: 강남역)"><button>검색</button></form>
+  <ul id="bus-list"></ul>
+  <div id="bus-arrivals"></div>
+</section>
+
+<section>
+  <h2>🚲 따릉이 대여소</h2>
+  <form id="bike-form"><input name="q" placeholder="대여소 이름 (예: 망원역)"><button>검색</button></form>
+  <ul id="bike-list"></ul>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+async function api(path) {
+  const res = await fetch(path);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+
+function show(el, fn) {
+  el.innerHTML = '불러오는 중…';
+  fn().catch(e => (el.innerHTML = `<p class="error">실패: ${esc(e.message)}</p>`));
+}
+
+api('/api/status').then(s => {
+  const mock = [s.mockBus && '버스', s.mockBike && '따릉이'].filter(Boolean);
+  $('status').innerHTML = mock.length
+    ? `<span class="mock">${mock.join(', ')} 키가 없어 샘플 데이터예요.</span>`
+    : '실제 API 사용 중';
+});
+
+$('bus-form').onsubmit = e => {
+  e.preventDefault();
+  const q = encodeURIComponent(e.target.q.value);
+  show($('bus-list'), async () => {
+    const stops = await api(`/api/bus/search?q=${q}`);
+    $('bus-list').innerHTML = stops.length
+      ? stops.map(s => `<li>${esc(s.name)} (${esc(s.arsId)})<button data-ars="${esc(s.arsId)}">도착 정보</button></li>`).join('')
+      : '<li>결과 없음</li>';
+  });
+};
+
+$('bus-list').onclick = e => {
+  const ars = e.target.dataset.ars;
+  if (!ars) return;
+  show($('bus-arrivals'), async () => {
+    const list = await api(`/api/bus/arrivals?arsId=${encodeURIComponent(ars)}`);
+    $('bus-arrivals').innerHTML = `<h3>${esc(ars)} 도착 정보</h3><ul>` +
+      list.map(a => `<li><b>${esc(a.route)}</b> · ${a.minutes === null ? esc(a.message) : a.minutes === 0 ? '곧 도착' : a.minutes + '분'}` +
+        (a.nextMinutes !== null ? ` (다음 ${a.nextMinutes}분)` : '') + '</li>').join('') +
+      '</ul><details><summary>raw</summary><pre>' + esc(JSON.stringify(list, null, 2)) + '</pre></details>';
+  });
+};
+
+$('bike-form').onsubmit = e => {
+  e.preventDefault();
+  const q = encodeURIComponent(e.target.q.value);
+  show($('bike-list'), async () => {
+    const stations = await api(`/api/bike/search?q=${q}`);
+    $('bike-list').innerHTML = stations.length
+      ? stations.map(s => `<li>${esc(s.name)} <small>${esc(s.stationId)}</small> · <b>${s.bikes}대</b></li>`).join('')
+      : '<li>결과 없음</li>';
+  });
+};
+</script>
+</body>
+</html>
