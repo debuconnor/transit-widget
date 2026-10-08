@@ -1,0 +1,75 @@
+# Builds an installable Android APK in the cloud, so nothing has to be
+# installed locally. Download it from the "android-latest" release (or the
+# run's artifact) on the phone and open it to install.
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, claude/project-thread-xthr4v]
+    paths-ignore: ['**.md', 'web/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: npm ci
+
+      # Empty secrets are fine: the app then shows sample data.
+      - name: Write API keys
+        env:
+          SEOUL_BUS_KEY: ${{ secrets.SEOUL_BUS_KEY }}
+          SEOUL_BIKE_KEY: ${{ secrets.SEOUL_BIKE_KEY }}
+        run: |
+          node -e '
+            const keys = { seoulBus: process.env.SEOUL_BUS_KEY || "", seoulBike: process.env.SEOUL_BIKE_KEY || "" };
+            require("fs").writeFileSync("src/config/keys.local.ts", "export const KEYS = " + JSON.stringify(keys) + ";\n");
+          '
+
+      # Release build bundles the JS (no Metro needed) and is signed with the
+      # repo's debug keystore. arm64 only: every current phone, smaller APK,
+      # faster build.
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+
+      - run: cp android/app/build/outputs/apk/release/app-release.apk transit-widget.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: transit-widget-apk
+          path: transit-widget.apk
+          retention-days: 14
+
+      - name: Publish to the android-latest release
+        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --cleanup-tag --yes || true
+          gh release create android-latest transit-widget.apk \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "Android APK (latest)" \
+            --notes "Built from $GITHUB_SHA. Open this page on the phone, tap transit-widget.apk, then install."
