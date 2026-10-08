@@ -8,6 +8,8 @@ on:
   push:
     branches: [main]
     paths-ignore: ['**.md', 'web/**']
+  pull_request:
+    paths-ignore: ['**.md', 'web/**']
 
 permissions:
   contents: write
@@ -37,11 +39,11 @@ jobs:
 
       - run: npm ci
 
-      # Empty secrets are fine: the app then shows sample data.
+      # Keys come from repo secrets or variables; empty is fine (sample data).
       - name: Write API keys
         env:
-          SEOUL_BUS_KEY: ${{ secrets.SEOUL_BUS_KEY }}
-          SEOUL_BIKE_KEY: ${{ secrets.SEOUL_BIKE_KEY }}
+          SEOUL_BUS_KEY: ${{ secrets.SEOUL_BUS_KEY || vars.SEOUL_BUS_KEY }}
+          SEOUL_BIKE_KEY: ${{ secrets.SEOUL_BIKE_KEY || vars.SEOUL_BIKE_KEY }}
         run: |
           node -e '
             const keys = { seoulBus: process.env.SEOUL_BUS_KEY || "", seoulBike: process.env.SEOUL_BIKE_KEY || "" };

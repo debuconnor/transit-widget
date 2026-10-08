@@ -57,7 +57,7 @@ The `Android APK` workflow builds a release APK (JS bundled, arm64 only,
 signed with the repo's debug keystore) in GitHub Actions.
 
 1. Optional: add repo secrets `SEOUL_BUS_KEY` (data.go.kr *Decoding* key) and
-   `SEOUL_BIKE_KEY` under Settings → Secrets and variables → Actions. Without
+   `SEOUL_BIKE_KEY` (secrets or variables) under Settings → Secrets and variables → Actions. Without
    them the app shows sample data.
 2. Actions → Android APK → Run workflow (it also runs on every push to `main`).
 3. On the phone, sign in to github.com, open Releases → `android-latest`, tap
