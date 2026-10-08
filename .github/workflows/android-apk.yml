@@ -48,6 +48,7 @@ jobs:
           node -e '
             const keys = { seoulBus: process.env.SEOUL_BUS_KEY || "", seoulBike: process.env.SEOUL_BIKE_KEY || "" };
             require("fs").writeFileSync("src/config/keys.local.ts", "export const KEYS = " + JSON.stringify(keys) + ";\n");
+            for (const [name, value] of Object.entries(keys)) console.log(name + " key: " + (value ? "set" : "EMPTY (sample data)"));
           '
 
       # Release build bundles the JS (no Metro needed) and is signed with the
