@@ -16,13 +16,18 @@ interface BikeListResponse {
       parkingBikeTotCnt: string;
     }[];
   };
-  // Errors come back at the top level instead of under rentBikeStatus.
+  // Errors come back at the top level instead of under rentBikeStatus,
+  // either flat or nested under RESULT.
+  CODE?: string;
+  MESSAGE?: string;
   RESULT?: { CODE: string; MESSAGE: string };
 }
 
 export function parseBikeList(res: BikeListResponse): BikeStation[] {
   if (!res.rentBikeStatus) {
-    throw new Error(res.RESULT?.MESSAGE ?? 'Unexpected bike API response');
+    throw new Error(
+      res.MESSAGE ?? res.RESULT?.MESSAGE ?? 'Unexpected bike API response',
+    );
   }
   return res.rentBikeStatus.row.map(r => ({
     stationId: r.stationId,
@@ -43,7 +48,7 @@ async function fetchAllStations(): Promise<BikeStation[]> {
       }/json/bikeList/${start}/${start + PAGE - 1}/`,
     );
     // An out-of-range page returns INFO-200 (no data) at the top level.
-    if (res.RESULT?.CODE === 'INFO-200') {
+    if ((res.CODE ?? res.RESULT?.CODE) === 'INFO-200') {
       break;
     }
     const page = parseBikeList(res);

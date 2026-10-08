@@ -27,4 +27,13 @@ describe('parseBikeList', () => {
       }),
     ).toThrow('인증키가 유효하지 않습니다.');
   });
+
+  it('reads a flat top-level error', () => {
+    expect(() =>
+      parseBikeList({
+        CODE: 'INFO-200',
+        MESSAGE: '해당하는 데이터가 없습니다.',
+      }),
+    ).toThrow('해당하는 데이터가 없습니다.');
+  });
 });
