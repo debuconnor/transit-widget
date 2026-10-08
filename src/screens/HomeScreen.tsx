@@ -1,0 +1,149 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  FlatList,
+  Platform,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { getBikeCounts } from '../api/bike';
+import { getBusArrivals } from '../api/bus';
+import { isMockBike, isMockBus } from '../config';
+import { BusArrival, Favorite, FavoriteKind } from '../types';
+
+interface Props {
+  favorites: Favorite[];
+  onAdd: (kind: FavoriteKind) => void;
+  onRemove: (fav: Favorite) => void;
+}
+
+type Live = { bus: Record<string, BusArrival[]>; bike: Map<string, number> };
+
+const formatMinutes = (a: BusArrival) =>
+  a.minutes === null
+    ? a.message
+    : a.minutes === 0
+    ? '곧 도착'
+    : `${a.minutes}분`;
+
+export default function HomeScreen({ favorites, onAdd, onRemove }: Props) {
+  const [live, setLive] = useState<Live>({ bus: {}, bike: new Map() });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const busFavs = favorites.filter(f => f.kind === 'bus');
+      const bikeIds = favorites.filter(f => f.kind === 'bike').map(f => f.id);
+      const [busResults, bike] = await Promise.all([
+        Promise.all(busFavs.map(f => getBusArrivals(f.id))),
+        bikeIds.length ? getBikeCounts(bikeIds) : new Map<string, number>(),
+      ]);
+      const bus: Live['bus'] = {};
+      busFavs.forEach((f, i) => (bus[f.id] = busResults[i]));
+      setLive({ bus, bike });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
+    }
+  }, [favorites]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const renderItem = ({ item }: { item: Favorite }) => (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <Text style={styles.cardTitle}>
+          {item.kind === 'bus' ? '🚌' : '🚲'} {item.name}
+        </Text>
+        <Pressable onPress={() => onRemove(item)} hitSlop={8}>
+          <Text style={styles.remove}>삭제</Text>
+        </Pressable>
+      </View>
+      {item.kind === 'bus' ? (
+        (live.bus[item.id] ?? []).map(a => (
+          <Text key={a.route} style={styles.line}>
+            {a.route} · {formatMinutes(a)}
+          </Text>
+        ))
+      ) : (
+        <Text style={styles.line}>
+          대여 가능 {live.bike.get(item.id) ?? '-'}대
+        </Text>
+      )}
+    </View>
+  );
+
+  return (
+    <View style={styles.container}>
+      {(isMockBus() || isMockBike()) && (
+        <Text style={styles.banner}>
+          API 키가 없어 샘플 데이터를 보여주는 중이에요.
+        </Text>
+      )}
+      {error && <Text style={styles.error}>불러오기 실패: {error}</Text>}
+      <FlatList
+        data={favorites}
+        keyExtractor={f => `${f.kind}:${f.id}`}
+        renderItem={renderItem}
+        refreshControl={
+          <RefreshControl refreshing={loading} onRefresh={refresh} />
+        }
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            자주 가는 정류장이나 대여소를 추가해 보세요.
+          </Text>
+        }
+        ListFooterComponent={
+          <Text style={styles.guide}>
+            {Platform.OS === 'ios'
+              ? '홈 화면을 길게 눌러 + 버튼 → "대중교통 알리미" 위젯을 추가하세요.'
+              : '홈 화면을 길게 눌러 위젯 → "대중교통 알리미"를 추가하세요.'}
+          </Text>
+        }
+      />
+      <View style={styles.actions}>
+        <Pressable style={styles.button} onPress={() => onAdd('bus')}>
+          <Text style={styles.buttonText}>+ 버스 정류장</Text>
+        </Pressable>
+        <Pressable style={styles.button} onPress={() => onAdd('bike')}>
+          <Text style={styles.buttonText}>+ 따릉이 대여소</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, padding: 16 },
+  banner: { backgroundColor: '#fff4d6', padding: 8, marginBottom: 8 },
+  error: { color: '#c62828', marginBottom: 8 },
+  card: {
+    padding: 12,
+    marginBottom: 8,
+    borderRadius: 8,
+    backgroundColor: '#f2f4f7',
+  },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between' },
+  cardTitle: { fontSize: 16, fontWeight: '600', marginBottom: 4 },
+  remove: { color: '#c62828' },
+  line: { fontSize: 14, paddingVertical: 2 },
+  empty: { textAlign: 'center', marginTop: 32, color: '#666' },
+  guide: { marginTop: 16, color: '#666', fontSize: 13 },
+  actions: { flexDirection: 'row', gap: 8, paddingTop: 8 },
+  button: {
+    flex: 1,
+    padding: 14,
+    borderRadius: 8,
+    backgroundColor: '#1e6be6',
+    alignItems: 'center',
+  },
+  buttonText: { color: 'white', fontWeight: '600' },
+});
