@@ -78,6 +78,7 @@ export async function getBusArrivals(arsId: string): Promise<BusArrival[]> {
     vehId1: string;
     gpsX: string;
     gpsY: string;
+    nxtStn: string;
   }>('getStationByUid', { arsId });
   return items
     .map(i => ({
@@ -88,8 +89,29 @@ export async function getBusArrivals(arsId: string): Promise<BusArrival[]> {
       busRouteId: i.busRouteId,
       staOrd: Number(i.staOrd),
       vehId: i.vehId1,
+      nextStop: i.nxtStn,
       stopLat: Number(i.gpsY),
       stopLng: Number(i.gpsX),
     }))
     .sort((a, b) => (a.minutes ?? Infinity) - (b.minutes ?? Infinity));
+}
+
+/**
+ * Which way a stop faces, from the next stop most of its routes go to:
+ * stops across the road from each other share a name but not a next stop.
+ */
+export function directionOf(arrivals: BusArrival[]): string | null {
+  const counts = new Map<string, number>();
+  for (const a of arrivals) {
+    if (a.nextStop) {
+      counts.set(a.nextStop, (counts.get(a.nextStop) ?? 0) + 1);
+    }
+  }
+  let best: string | null = null;
+  counts.forEach((n, stop) => {
+    if (best === null || n > counts.get(best)!) {
+      best = stop;
+    }
+  });
+  return best;
 }

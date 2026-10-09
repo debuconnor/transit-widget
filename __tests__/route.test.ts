@@ -16,6 +16,7 @@ const arrival = (busRouteId: string): BusArrival => ({
   busRouteId,
   staOrd: 59,
   vehId: '124031097',
+  nextStop: '신논현역6번출구',
   stopLat: 37.499338,
   stopLng: 127.027257,
 });

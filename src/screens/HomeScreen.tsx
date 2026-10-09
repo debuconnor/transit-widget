@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { getBikeCounts } from '../api/bike';
-import { getBusArrivals } from '../api/bus';
+import { directionOf, getBusArrivals } from '../api/bus';
 import { isMockBike, isMockBus } from '../config';
 import { AlightStatus, BusArrival, Favorite, FavoriteKind } from '../types';
 
@@ -87,6 +87,11 @@ export default function HomeScreen({
       </View>
       {item.kind === 'bus' ? (
         <>
+          {directionOf(live.bus[item.id] ?? []) && (
+            <Text style={styles.direction}>
+              → {directionOf(live.bus[item.id] ?? [])} 방면
+            </Text>
+          )}
           {!item.routes?.length && (
             <Text style={styles.hint}>{NO_ROUTE_HINT}</Text>
           )}
@@ -199,6 +204,7 @@ const styles = StyleSheet.create({
   remove: { color: '#c62828' },
   line: { fontSize: 14, paddingVertical: 2 },
   urgent: { color: '#e53935', fontWeight: '600' },
+  direction: { fontSize: 13, color: '#666', marginBottom: 2 },
   hint: { fontSize: 13, color: '#1e6be6', paddingVertical: 2 },
   routeRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
   alight: {

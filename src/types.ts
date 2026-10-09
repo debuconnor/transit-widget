@@ -30,6 +30,8 @@ export interface BusArrival {
   staOrd: number;
   /** Vehicle id of the first arriving bus, "0" when none. */
   vehId: string;
+  /** Next stop on this route, which tells the direction (e.g. "신논현역6번출구"). */
+  nextStop: string;
   /** Position of the stop itself. */
   stopLat: number;
   stopLng: number;

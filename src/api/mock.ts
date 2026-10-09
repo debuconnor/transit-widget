@@ -16,6 +16,7 @@ export const mockBusArrivals = (arsId: string): BusArrival[] => {
     busRouteId: `mock-${route}`,
     staOrd: 5,
     vehId: '0',
+    nextStop: '신논현역',
     stopLat: 37.4979,
     stopLng: 127.0276,
   }));
