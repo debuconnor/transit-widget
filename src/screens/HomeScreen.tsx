@@ -17,6 +17,7 @@ interface Props {
   favorites: Favorite[];
   onAdd: (kind: FavoriteKind) => void;
   onRemove: (fav: Favorite) => void;
+  onToggleRoute: (fav: Favorite, route: string) => void;
 }
 
 type Live = { bus: Record<string, BusArrival[]>; bike: Map<string, number> };
@@ -28,7 +29,17 @@ const formatMinutes = (a: BusArrival) =>
     ? '곧 도착'
     : `${a.minutes}분`;
 
-export default function HomeScreen({ favorites, onAdd, onRemove }: Props) {
+// Same rule as the widgets: "곧 도착" and under 5 minutes are shown in red.
+const isUrgent = (a: BusArrival) => a.minutes !== null && a.minutes < 5;
+
+const NO_ROUTE_HINT = '알려주길 원하는 버스를 선택해보세요.';
+
+export default function HomeScreen({
+  favorites,
+  onAdd,
+  onRemove,
+  onToggleRoute,
+}: Props) {
   const [live, setLive] = useState<Live>({ bus: {}, bike: new Map() });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,11 +79,31 @@ export default function HomeScreen({ favorites, onAdd, onRemove }: Props) {
         </Pressable>
       </View>
       {item.kind === 'bus' ? (
-        (live.bus[item.id] ?? []).map(a => (
-          <Text key={a.route} style={styles.line}>
-            {a.route} · {formatMinutes(a)}
-          </Text>
-        ))
+        <>
+          {!item.routes?.length && (
+            <Text style={styles.hint}>{NO_ROUTE_HINT}</Text>
+          )}
+          {(live.bus[item.id] ?? []).map(a => {
+            const checked = item.routes?.includes(a.route) ?? false;
+            return (
+              <Pressable
+                key={a.route}
+                style={styles.routeRow}
+                onPress={() => onToggleRoute(item, a.route)}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked }}
+              >
+                <Text style={[styles.check, checked && styles.checked]}>
+                  {checked ? '✓' : ''}
+                </Text>
+                <Text style={styles.line}>{a.route} · </Text>
+                <Text style={[styles.line, isUrgent(a) && styles.urgent]}>
+                  {formatMinutes(a)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </>
       ) : (
         <Text style={styles.line}>
           대여 가능 {live.bike.get(item.id) ?? '-'}대
@@ -135,6 +166,23 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 16, fontWeight: '600', marginBottom: 4 },
   remove: { color: '#c62828' },
   line: { fontSize: 14, paddingVertical: 2 },
+  urgent: { color: '#e53935', fontWeight: '600' },
+  hint: { fontSize: 13, color: '#1e6be6', paddingVertical: 2 },
+  routeRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
+  check: {
+    width: 20,
+    height: 20,
+    marginRight: 8,
+    borderWidth: 1.5,
+    borderColor: '#9aa3ae',
+    borderRadius: 4,
+    textAlign: 'center',
+    lineHeight: 17,
+    color: 'white',
+    fontWeight: '700',
+    overflow: 'hidden',
+  },
+  checked: { backgroundColor: '#1e6be6', borderColor: '#1e6be6' },
   empty: { textAlign: 'center', marginTop: 32, color: '#666' },
   guide: { marginTop: 16, color: '#666', fontSize: 13 },
   actions: { flexDirection: 'row', gap: 8, paddingTop: 8 },

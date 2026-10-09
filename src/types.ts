@@ -8,6 +8,8 @@ export interface Favorite {
   kind: FavoriteKind;
   id: string;
   name: string;
+  /** Bus only: route numbers the user checked to show in widgets. */
+  routes?: string[];
 }
 
 export interface BusStop {

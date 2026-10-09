@@ -5,7 +5,28 @@ import java.net.URL
 import java.net.URLEncoder
 import org.json.JSONObject
 
-data class WidgetRow(val title: String, val detail: String)
+/** One bus at a stop: "401" + "3분", urgent (red) for "곧 도착" and under 5 minutes. */
+data class Arrival(val route: String, val text: String, val urgent: Boolean)
+
+/**
+ * A favorite with its live data. For a bus stop, `arrivals` holds every route
+ * at the stop and `routes` the ones checked in the app; `error` replaces the
+ * data when there is none ("불러오기 실패", "도착 정보 없음").
+ */
+data class Place(
+  val kind: String,
+  val id: String,
+  val name: String,
+  val routes: List<String> = emptyList(),
+  val arrivals: List<Arrival> = emptyList(),
+  val bikes: Int? = null,
+  val error: String? = null,
+  val sample: Boolean = false,
+) {
+  val selected get() = arrivals.filter { it.route in routes }
+}
+
+const val NO_ROUTE_HINT = "알려주길 원하는 버스를 선택해보세요."
 
 /**
  * Native copy of src/api/{bus,bike}.ts: widgets cannot run JS, so they call
@@ -13,8 +34,10 @@ data class WidgetRow(val title: String, val detail: String)
  */
 object TransitApi {
   private const val PAGE = 1000
+  private const val FAILED = "불러오기 실패"
+  private const val NO_ARRIVALS = "도착 정보 없음"
 
-  fun load(configJson: String?): List<WidgetRow> {
+  fun load(configJson: String?): List<Place> {
     if (configJson == null) return emptyList()
     val config = JSONObject(configJson)
     val keys = config.getJSONObject("keys")
@@ -29,17 +52,27 @@ object TransitApi {
 
     return (0 until favs.length()).map { i ->
       val fav = favs.getJSONObject(i)
+      val kind = fav.getString("kind")
       val id = fav.getString("id")
       val name = fav.getString("name")
-      val detail = when (fav.getString("kind")) {
-        "bus" ->
-          if (busKey.isEmpty()) "샘플 · 401 5분 · 6411 곧 도착"
-          else runCatching { busArrivals(busKey, id) }.getOrElse { "불러오기 실패" }
-        else ->
-          if (bikeKey.isEmpty()) "샘플 · 대여 가능 3대"
-          else bikeCounts?.get(id)?.let { "대여 가능 ${it}대" } ?: "불러오기 실패"
+      if (kind == "bus") {
+        val routes = fav.optJSONArray("routes")
+          ?.let { r -> (0 until r.length()).map { r.getString(it) } } ?: emptyList()
+        val place = Place(kind, id, name, routes)
+        when {
+          busKey.isEmpty() -> place.copy(arrivals = sampleArrivals(routes), sample = true)
+          else -> runCatching { busArrivals(busKey, id) }.fold(
+            { if (it == null) place.copy(error = NO_ARRIVALS) else place.copy(arrivals = it) },
+            { place.copy(error = FAILED) },
+          )
+        }
+      } else {
+        val place = Place(kind, id, name)
+        when {
+          bikeKey.isEmpty() -> place.copy(bikes = 3, sample = true)
+          else -> bikeCounts?.get(id)?.let { place.copy(bikes = it) } ?: place.copy(error = FAILED)
+        }
       }
-      WidgetRow(name, detail)
     }
   }
 
@@ -62,7 +95,17 @@ object TransitApi {
     return m.groupValues[1].toIntOrNull() ?: 0
   }
 
-  private fun busArrivals(key: String, arsId: String): String {
+  fun arrival(route: String, msg: String): Arrival {
+    val min = parseArrivalMessage(msg)
+    val text = if (min == null) msg else if (min == 0) "곧 도착" else "${min}분"
+    return Arrival(route, text, min != null && min < 5)
+  }
+
+  private fun sampleArrivals(routes: List<String>) =
+    routes.mapIndexed { i, route -> arrival(route, "${listOf(2, 7, 12)[i % 3]}분후") }
+
+  /** Every route at the stop, soonest first; null when the API has no result. */
+  private fun busArrivals(key: String, arsId: String): List<Arrival>? {
     val res = get(
       "http://ws.bus.go.kr/api/rest/stationinfo/getStationByUid" +
         "?serviceKey=${URLEncoder.encode(key, "UTF-8")}&arsId=$arsId&resultType=json"
@@ -70,18 +113,14 @@ object TransitApi {
     // headerCd "4" means no result; anything else non-zero is an error.
     when (res.optJSONObject("msgHeader")?.optString("headerCd")) {
       "0" -> {}
-      "4" -> return "도착 정보 없음"
+      "4" -> return null
       else -> throw IllegalStateException("Bus API error")
     }
-    val items = res.optJSONObject("msgBody")?.optJSONArray("itemList") ?: return "도착 정보 없음"
+    val items = res.optJSONObject("msgBody")?.optJSONArray("itemList") ?: return null
     return (0 until items.length()).map { items.getJSONObject(it) }
       .map { it.getString("rtNm") to it.getString("arrmsg1") }
       .sortedBy { parseArrivalMessage(it.second) ?: Int.MAX_VALUE }
-      .take(3)
-      .joinToString(" · ") { (route, msg) ->
-        val min = parseArrivalMessage(msg)
-        "$route ${if (min == null) msg else if (min == 0) "곧 도착" else "${min}분"}"
-      }
+      .map { (route, msg) -> arrival(route, msg) }
   }
 
   private fun bikeCounts(key: String, ids: Set<String>): Map<String, Int> {

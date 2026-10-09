@@ -46,6 +46,19 @@ export default function App() {
           <HomeScreen
             favorites={favorites}
             onAdd={setSearching}
+            onToggleRoute={(fav, route) => {
+              const routes = fav.routes ?? [];
+              const next = routes.includes(route)
+                ? routes.filter(r => r !== route)
+                : [...routes, route];
+              update(
+                favorites.map(f =>
+                  f.kind === fav.kind && f.id === fav.id
+                    ? { ...f, routes: next }
+                    : f,
+                ),
+              );
+            }}
             onRemove={fav =>
               update(
                 favorites.filter(

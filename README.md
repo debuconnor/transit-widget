@@ -87,12 +87,27 @@ per device and 10 App IDs per 7 days. This app uses 2 App IDs (app + widget).
 7. On the iPhone: Settings → General → VPN & Device Management → trust your
    Apple ID.
 
+## Widgets
+
+| Size | Android | iOS | Shows |
+| --- | --- | --- | --- |
+| 4x2 | 버스 + 따릉이 | medium | one bus stop on the left half, one 따릉이 station on the right |
+| 2x2 | 정류소 / 대여소 | small | one stop or one station |
+| 1x1 | 버스 하나 / 대여소 하나 | small + lock-screen circle (iOS has no 1x1 home widget) | one bus (route + minutes) or one station's bike count; tap to refresh |
+
+Only the bus routes checked on the app's home screen are shown; with none
+checked the widgets say "알려주길 원하는 버스를 선택해보세요." "곧 도착" and
+under 5 minutes are red. Every widget asks what to show when added (the 4x2 asks for a stop, then a station), so several widgets can show different places
+(Android: a picker screen, reopened by long-pressing the widget on Android 12+;
+iOS: Edit Widget). The widget extension needs iOS 17 for that; the app itself
+still runs on iOS 15.1.
+
 ## Refresh limits
 
-- iOS: WidgetKit budgets refreshes (roughly 40–70 per day). The widget asks for
-  10 minutes; opening the app reloads it immediately.
-- Android: `updatePeriodMillis` cannot go below 30 minutes; the widget has a
-  새로고침 button.
+- iOS: WidgetKit budgets refreshes (roughly 40–70 per day). The widgets ask for
+  10 minutes; the ↻ button and opening the app reload them immediately.
+- Android: `updatePeriodMillis` cannot go below 30 minutes; the widgets have a
+  새로고침 / ↻ button, and the 1x1 refreshes when tapped.
 
 ## API check page (no Xcode / Android SDK needed)
 

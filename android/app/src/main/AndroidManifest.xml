@@ -25,6 +25,7 @@
       </activity>
       <receiver
         android:name=".widget.TransitWidgetProvider"
+        android:label="@string/widget_wide_label"
         android:exported="false">
         <intent-filter>
           <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
@@ -33,5 +34,35 @@
           android:name="android.appwidget.provider"
           android:resource="@xml/transit_widget_info" />
       </receiver>
+      <receiver
+        android:name=".widget.PlaceWidgetProvider"
+        android:label="@string/widget_place_label"
+        android:exported="false">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data
+          android:name="android.appwidget.provider"
+          android:resource="@xml/widget_place_info" />
+      </receiver>
+      <receiver
+        android:name=".widget.SingleWidgetProvider"
+        android:label="@string/widget_single_label"
+        android:exported="false">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        </intent-filter>
+        <meta-data
+          android:name="android.appwidget.provider"
+          android:resource="@xml/widget_single_info" />
+      </receiver>
+      <activity
+        android:name=".widget.WidgetConfigActivity"
+        android:theme="@android:style/Theme.DeviceDefault.Light.Dialog"
+        android:exported="true">
+        <intent-filter>
+          <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+        </intent-filter>
+      </activity>
     </application>
 </manifest>
