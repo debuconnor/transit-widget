@@ -69,16 +69,27 @@ export async function getBusArrivals(arsId: string): Promise<BusArrival[]> {
   if (isMockBus()) {
     return mockBusArrivals(arsId);
   }
-  const items = await call<{ rtNm: string; arrmsg1: string; arrmsg2: string }>(
-    'getStationByUid',
-    { arsId },
-  );
+  const items = await call<{
+    rtNm: string;
+    arrmsg1: string;
+    arrmsg2: string;
+    busRouteId: string;
+    staOrd: string;
+    vehId1: string;
+    gpsX: string;
+    gpsY: string;
+  }>('getStationByUid', { arsId });
   return items
     .map(i => ({
       route: i.rtNm,
       minutes: parseArrivalMessage(i.arrmsg1),
       message: i.arrmsg1,
       nextMinutes: parseArrivalMessage(i.arrmsg2),
+      busRouteId: i.busRouteId,
+      staOrd: Number(i.staOrd),
+      vehId: i.vehId1,
+      stopLat: Number(i.gpsY),
+      stopLng: Number(i.gpsX),
     }))
     .sort((a, b) => (a.minutes ?? Infinity) - (b.minutes ?? Infinity));
 }

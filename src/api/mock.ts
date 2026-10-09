@@ -13,6 +13,11 @@ export const mockBusArrivals = (arsId: string): BusArrival[] => {
     minutes: (seed + i * 4) % 15,
     message: '',
     nextMinutes: ((seed + i * 4) % 15) + 9,
+    busRouteId: `mock-${route}`,
+    staOrd: 5,
+    vehId: '0',
+    stopLat: 37.4979,
+    stopLng: 127.0276,
   }));
 };
 
