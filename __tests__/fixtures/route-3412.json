@@ -1,0 +1,83 @@
+{
+  "msgHeader": {
+    "headerMsg": "정상적으로 처리되었습니다.",
+    "headerCd": "0",
+    "itemCount": 0
+  },
+  "msgBody": {
+    "itemList": [
+      {
+        "seq": "57",
+        "arsId": "23283",
+        "stationNm": "역삼역4번출구",
+        "gpsX": "127.034735",
+        "gpsY": "37.500428",
+        "direction": "강남역",
+        "busRouteId": "100100224"
+      },
+      {
+        "seq": "58",
+        "arsId": "23284",
+        "stationNm": "강남역12번출구",
+        "gpsX": "127.029558",
+        "gpsY": "37.49881",
+        "direction": "강남역",
+        "busRouteId": "100100224"
+      },
+      {
+        "seq": "59",
+        "arsId": "23285",
+        "stationNm": "강남역11번출구",
+        "gpsX": "127.027257",
+        "gpsY": "37.499338",
+        "direction": "강남역",
+        "busRouteId": "100100224"
+      },
+      {
+        "seq": "60",
+        "arsId": "23286",
+        "stationNm": "신논현역6번출구",
+        "gpsX": "127.0257902121",
+        "gpsY": "37.502359976",
+        "direction": "강동차고지",
+        "busRouteId": "100100224"
+      },
+      {
+        "seq": "61",
+        "arsId": "23122",
+        "stationNm": "신논현역3번출구.교보타워사거리",
+        "gpsX": "127.0241456343",
+        "gpsY": "37.5057773025",
+        "direction": "강동차고지",
+        "busRouteId": "100100224"
+      },
+      {
+        "seq": "62",
+        "arsId": "23123",
+        "stationNm": "영동시장.논현역3번출구",
+        "gpsX": "127.0223963092",
+        "gpsY": "37.5093462126",
+        "direction": "강동차고지",
+        "busRouteId": "100100224"
+      },
+      {
+        "seq": "63",
+        "arsId": "23117",
+        "stationNm": "영동시장.논현역1번출구",
+        "gpsX": "127.0224536332",
+        "gpsY": "37.5113367768",
+        "direction": "강동차고지",
+        "busRouteId": "100100224"
+      },
+      {
+        "seq": "64",
+        "arsId": "23118",
+        "stationNm": "학동역5번출구",
+        "gpsX": "127.0301492658",
+        "gpsY": "37.5135731512",
+        "direction": "강동차고지",
+        "busRouteId": "100100224"
+      }
+    ]
+  }
+}

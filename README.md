@@ -33,7 +33,8 @@ allow cleartext only for `ws.bus.go.kr` and `openapi.seoul.go.kr`.
 
 `npm install` creates `src/config/keys.local.ts` (gitignored). Put the keys
 there; while a key is empty the app and widgets show sample data. Use the
-**Decoding** key from data.go.kr. The app copies the keys into shared storage
+**Decoding** key from data.go.kr; the same key needs 정류소정보조회 and
+노선정보조회 (stops of a route, for the alight alert) approved. The app copies the keys into shared storage
 on launch so the widgets can use them.
 
 ## Running
@@ -109,6 +110,23 @@ still runs on iOS 15.1.
 - Android: `updatePeriodMillis` cannot go below 30 minutes; the widgets have a
   새로고침 / ↻ button, and the 1x1 refreshes when tapped.
 
+## Alight alert (하차 알림)
+
+Tap 🔔 하차 알림 next to a route on a favorite stop, pick where to get off and
+tap 탑승했어요. The app then follows the ride with GPS in the background and
+alerts N stops (1–3, default 2) before the destination with a notification and
+vibration, plus speech when earphones or Bluetooth audio are connected.
+
+- Stops left are counted against the route's stops (`getStaionByRoute`) in
+  `src/alight/tracker.ts`, ported 1:1 to `AlightTracker.kt` and
+  `AlightTracker.swift`; all three run `__tests__/fixtures/alight-trips.json`.
+- Android: location foreground service (`AlightService`), started from the
+  app's screen so only while-in-use location is needed.
+- iOS: `CLLocationManager` with background updates (`UIBackgroundModes`
+  location, audio for speech) and a `CLBackgroundActivitySession` on iOS 17+.
+  Force-quitting the app stops the alert.
+- It stops by itself on arrival or after 90 minutes.
+
 ## API check page (no Xcode / Android SDK needed)
 
 ```sh
@@ -125,7 +143,10 @@ and Kotlin copies still need a device build.
 
 `npm run preview` renders the RN app in a browser (react-native-web, port
 8091) with an in-memory WidgetBridge, for checking screen layouts without a
-simulator. Native widget layouts still need Xcode / Android Studio.
+simulator. API calls go through a `/app/proxy` that adds the keys server-side
+(`web/proxy.ts`), and the alight alert runs on a simulated ride or the
+browser's GPS. `npm run web` builds it and serves it at `/app/` (this is what
+the Render test site runs). Native widget layouts still need Xcode / Android Studio.
 
 Android widget logic has JVM unit tests in `android/app/src/test`
 (`./gradlew test`).

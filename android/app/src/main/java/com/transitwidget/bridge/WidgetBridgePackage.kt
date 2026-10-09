@@ -8,19 +8,22 @@ import com.facebook.react.module.model.ReactModuleInfoProvider
 
 class WidgetBridgePackage : BaseReactPackage() {
   override fun getModule(name: String, reactContext: ReactApplicationContext): NativeModule? =
-    if (name == NativeWidgetBridgeSpec.NAME) WidgetBridgeModule(reactContext) else null
+    when (name) {
+      NativeWidgetBridgeSpec.NAME -> WidgetBridgeModule(reactContext)
+      NativeAlightAlertSpec.NAME -> AlightAlertModule(reactContext)
+      else -> null
+    }
 
   override fun getReactModuleInfoProvider() = ReactModuleInfoProvider {
-    mapOf(
-      NativeWidgetBridgeSpec.NAME to
-        ReactModuleInfo(
-          NativeWidgetBridgeSpec.NAME,
-          NativeWidgetBridgeSpec.NAME,
-          false, // canOverrideExistingModule
-          false, // needsEagerInit
-          false, // isCxxModule
-          true, // isTurboModule
-        )
-    )
+    listOf(NativeWidgetBridgeSpec.NAME, NativeAlightAlertSpec.NAME).associateWith {
+      ReactModuleInfo(
+        it,
+        it,
+        false, // canOverrideExistingModule
+        false, // needsEagerInit
+        false, // isCxxModule
+        true, // isTurboModule
+      )
+    }
   }
 }

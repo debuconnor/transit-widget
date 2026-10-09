@@ -9,15 +9,19 @@ import {
   View,
 } from 'react-native';
 import { getBikeCounts } from '../api/bike';
-import { getBusArrivals } from '../api/bus';
+import { directionOf, getBusArrivals } from '../api/bus';
 import { isMockBike, isMockBus } from '../config';
-import { BusArrival, Favorite, FavoriteKind } from '../types';
+import { AlightStatus, BusArrival, Favorite, FavoriteKind } from '../types';
 
 interface Props {
   favorites: Favorite[];
   onAdd: (kind: FavoriteKind) => void;
   onRemove: (fav: Favorite) => void;
   onToggleRoute: (fav: Favorite, route: string) => void;
+  onAlight: (fav: Favorite, arrival: BusArrival) => void;
+  /** Ride being followed in the background, shown as a banner. */
+  ride: AlightStatus | null;
+  onOpenRide: () => void;
 }
 
 type Live = { bus: Record<string, BusArrival[]>; bike: Map<string, number> };
@@ -39,6 +43,9 @@ export default function HomeScreen({
   onAdd,
   onRemove,
   onToggleRoute,
+  onAlight,
+  ride,
+  onOpenRide,
 }: Props) {
   const [live, setLive] = useState<Live>({ bus: {}, bike: new Map() });
   const [loading, setLoading] = useState(false);
@@ -80,6 +87,11 @@ export default function HomeScreen({
       </View>
       {item.kind === 'bus' ? (
         <>
+          {directionOf(live.bus[item.id] ?? []) && (
+            <Text style={styles.direction}>
+              → {directionOf(live.bus[item.id] ?? [])} 방면
+            </Text>
+          )}
           {!item.routes?.length && (
             <Text style={styles.hint}>{NO_ROUTE_HINT}</Text>
           )}
@@ -100,6 +112,13 @@ export default function HomeScreen({
                 <Text style={[styles.line, isUrgent(a) && styles.urgent]}>
                   {formatMinutes(a)}
                 </Text>
+                <Pressable
+                  style={styles.alight}
+                  onPress={() => onAlight(item, a)}
+                  hitSlop={6}
+                >
+                  <Text style={styles.alightText}>🔔 하차 알림</Text>
+                </Pressable>
               </Pressable>
             );
           })}
@@ -114,6 +133,24 @@ export default function HomeScreen({
 
   return (
     <View style={styles.container}>
+      {ride && !ride.ended && (
+        <Pressable style={styles.ride} onPress={onOpenRide}>
+          <Text style={styles.rideTitle}>
+            🚌 {ride.plan.routeName}번 ·{' '}
+            {ride.plan.stops[ride.plan.stops.length - 1].name}까지{' '}
+            {ride.plan.stops.length - 1 - ride.passed}정거장 ›
+          </Text>
+          <Text style={styles.rideSub}>
+            다음 정류장{' '}
+            {
+              ride.plan.stops[
+                Math.min(ride.passed + 1, ride.plan.stops.length - 1)
+              ].name
+            }{' '}
+            · 눌러서 보기
+          </Text>
+        </Pressable>
+      )}
       {(isMockBus() || isMockBike()) && (
         <Text style={styles.banner}>
           API 키가 없어 샘플 데이터를 보여주는 중이에요.
@@ -167,8 +204,26 @@ const styles = StyleSheet.create({
   remove: { color: '#c62828' },
   line: { fontSize: 14, paddingVertical: 2 },
   urgent: { color: '#e53935', fontWeight: '600' },
+  direction: { fontSize: 13, color: '#666', marginBottom: 2 },
   hint: { fontSize: 13, color: '#1e6be6', paddingVertical: 2 },
   routeRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
+  alight: {
+    marginLeft: 'auto',
+    borderWidth: 1,
+    borderColor: '#1e6be6',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  alightText: { color: '#1e6be6', fontSize: 12 },
+  ride: {
+    backgroundColor: '#1e6be6',
+    borderRadius: 8,
+    padding: 12,
+    marginBottom: 8,
+  },
+  rideTitle: { color: 'white', fontWeight: '700', fontSize: 15 },
+  rideSub: { color: 'white', opacity: 0.9, fontSize: 12, marginTop: 2 },
   check: {
     width: 20,
     height: 20,

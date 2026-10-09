@@ -1,4 +1,4 @@
-import { parseArrivalMessage } from '../src/api/bus';
+import { directionOf, parseArrivalMessage } from '../src/api/bus';
 
 describe('parseArrivalMessage', () => {
   it.each([
@@ -11,5 +11,21 @@ describe('parseArrivalMessage', () => {
     ['', null],
   ])('%s -> %s', (msg, expected) => {
     expect(parseArrivalMessage(msg)).toBe(expected);
+  });
+});
+
+describe('directionOf', () => {
+  const a = (nextStop: string) => ({ nextStop } as never);
+  it('picks the next stop most routes go to', () => {
+    expect(
+      directionOf([
+        a('신논현역6번출구'),
+        a('신논현역1번출구'),
+        a('신논현역6번출구'),
+      ]),
+    ).toBe('신논현역6번출구');
+  });
+  it('is null without arrivals', () => {
+    expect(directionOf([])).toBeNull();
   });
 });

@@ -76,3 +76,4 @@ yarn-error.log
 
 # API keys
 src/config/keys.local.ts
+web/preview/dist/
