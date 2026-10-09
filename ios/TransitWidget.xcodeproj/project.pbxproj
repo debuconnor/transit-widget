@@ -48,9 +48,9 @@
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = TransitWidget/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = TransitWidget/Info.plist; sourceTree = "<group>"; };
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = TransitWidget/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		1C171F4DD8195CFCDAA28E41 /* TransitWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = TransitWidget.entitlements; sourceTree = "<group>"; };
+		1C171F4DD8195CFCDAA28E41 /* TransitWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; name = TransitWidget.entitlements; path = TransitWidget/TransitWidget.entitlements; sourceTree = "<group>"; };
 		262B82C044D85F3D5C50FDCB /* TransitAPI.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TransitAPI.swift; sourceTree = "<group>"; };
-		3205A3D483BD12C689E47CF2 /* WidgetReloader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetReloader.swift; sourceTree = "<group>"; };
+		3205A3D483BD12C689E47CF2 /* WidgetReloader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetReloader.swift; path = TransitWidget/WidgetReloader.swift; sourceTree = "<group>"; };
 		321017E631C602DB2B992146 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		3B4392A12AC88292D35C810B /* Pods-TransitWidget.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TransitWidget.debug.xcconfig"; path = "Target Support Files/Pods-TransitWidget/Pods-TransitWidget.debug.xcconfig"; sourceTree = "<group>"; };
 		42CCBAD536974C1DA6A4B0EA /* TransitHomeWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TransitHomeWidget.swift; sourceTree = "<group>"; };
@@ -61,7 +61,7 @@
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = TransitWidget/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		824AA832D8A553CFEEA9A714 /* TransitWidgetExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = TransitWidgetExtension.entitlements; sourceTree = "<group>"; };
 		BC17252456C0F075D537DD0D /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		CC399F8B67884AE0C98712EE /* WidgetBridge.mm */ = {isa = PBXFileReference; includeInIndex = 1; path = WidgetBridge.mm; sourceTree = "<group>"; };
+		CC399F8B67884AE0C98712EE /* WidgetBridge.mm */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.objcpp; name = WidgetBridge.mm; path = TransitWidget/WidgetBridge.mm; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
