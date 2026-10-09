@@ -45,7 +45,8 @@ class TransitApiFixtureTest {
      "keys":{"seoulBus":"bus+key/=","seoulBike":"bikekey"}}
   """
 
-  private val bus = """{"kind":"bus","id":"23285","name":"강남역"}"""
+  private val bus = """{"kind":"bus","id":"23285","name":"강남역","routes":["401","146"]}"""
+  private val stop = Place("bus", "23285", "강남역", listOf("401", "146"))
   private fun bike(id: String) = """{"kind":"bike","id":"$id","name":"$id"}"""
 
   private fun busBody(headerCd: String, items: String?) =
@@ -66,7 +67,16 @@ class TransitApiFixtureTest {
       )
     }
     assertEquals(
-      listOf(WidgetRow("강남역", "6411 곧 도착 · 401 3분 · 146 운행종료")),
+      listOf(
+        stop.copy(
+          arrivals = listOf(
+            Arrival("6411", "곧 도착", true),
+            Arrival("401", "3분", true),
+            Arrival("146", "운행종료", false),
+            Arrival("740", "출발대기", false),
+          ),
+        ),
+      ),
       TransitApi.load(config(bus)),
     )
     // The key is encoded the same way as encodeURIComponent in src/api/bus.ts.
@@ -80,20 +90,20 @@ class TransitApiFixtureTest {
   @Test
   fun busNoResultHeader() {
     respond = { 200 to busBody("4", "null") }
-    assertEquals(listOf(WidgetRow("강남역", "도착 정보 없음")), TransitApi.load(config(bus)))
+    assertEquals(listOf(stop.copy(error = "도착 정보 없음")), TransitApi.load(config(bus)))
   }
 
   @Test
   fun busErrorHeaderIsAFailure() {
     respond = { 200 to busBody("7", "null") }
-    assertEquals(listOf(WidgetRow("강남역", "불러오기 실패")), TransitApi.load(config(bus)))
+    assertEquals(listOf(stop.copy(error = "불러오기 실패")), TransitApi.load(config(bus)))
   }
 
   @Test
   fun busInvalidKeyIsAFailure() {
     // What ws.bus.go.kr answers today for an unregistered key.
     respond = { 401 to """{"error":"Unauthorized","message":"유효하지 않은 서비스키입니다","status":401}""" }
-    assertEquals(listOf(WidgetRow("강남역", "불러오기 실패")), TransitApi.load(config(bus)))
+    assertEquals(listOf(stop.copy(error = "불러오기 실패")), TransitApi.load(config(bus)))
   }
 
   private fun bikePage(vararg rows: Pair<String, String>) =
@@ -114,7 +124,7 @@ class TransitApiFixtureTest {
       }
     }
     assertEquals(
-      listOf(WidgetRow("ST-4", "대여 가능 1대"), WidgetRow("ST-1500", "대여 가능 7대")),
+      listOf(Place("bike", "ST-4", "ST-4", bikes = 1), Place("bike", "ST-1500", "ST-1500", bikes = 7)),
       TransitApi.load(config(bike("ST-4"), bike("ST-1500"))),
     )
     assertEquals(2, requests.size)
@@ -122,7 +132,7 @@ class TransitApiFixtureTest {
     // A station missing from every page stops at the INFO-200 page.
     requests.clear()
     assertEquals(
-      listOf(WidgetRow("ST-9999", "불러오기 실패")),
+      listOf(Place("bike", "ST-9999", "ST-9999", error = "불러오기 실패")),
       TransitApi.load(config(bike("ST-9999"))),
     )
     assertEquals(2, requests.size)
@@ -131,12 +141,12 @@ class TransitApiFixtureTest {
   @Test
   fun bikeInvalidKeyIsAFailure() {
     respond = { 200 to """{"RESULT":{"CODE":"INFO-100","MESSAGE":"인증키가 유효하지 않습니다."}}""" }
-    assertEquals(listOf(WidgetRow("ST-4", "불러오기 실패")), TransitApi.load(config(bike("ST-4"))))
+    assertEquals(listOf(Place("bike", "ST-4", "ST-4", error = "불러오기 실패")), TransitApi.load(config(bike("ST-4"))))
   }
 
   @Test
   fun bikeXmlErrorIsAFailure() {
     respond = { 200 to "<RESULT><CODE>INFO-100</CODE><MESSAGE><![CDATA[인증키가 유효하지 않습니다.]]></MESSAGE></RESULT>" }
-    assertEquals(listOf(WidgetRow("ST-4", "불러오기 실패")), TransitApi.load(config(bike("ST-4"))))
+    assertEquals(listOf(Place("bike", "ST-4", "ST-4", error = "불러오기 실패")), TransitApi.load(config(bike("ST-4"))))
   }
 }
