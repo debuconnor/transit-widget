@@ -3,7 +3,8 @@ import Foundation
 /// Native copy of src/api/{bus,bike}.ts: widgets cannot run JS, so they call
 /// the Seoul APIs directly. Keep the two in sync.
 enum TransitAPI {
-  static let appGroup = "group.com.transitwidget"
+  /// group.$(APP_ID_PREFIX), written into Info.plist at build time.
+  static let appGroup = Bundle.main.object(forInfoDictionaryKey: "AppGroup") as? String
 
   struct Config: Decodable {
     struct Favorite: Decodable {

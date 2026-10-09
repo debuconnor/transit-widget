@@ -1,9 +1,19 @@
 #import <Foundation/Foundation.h>
 #import <TransitWidgetSpec/TransitWidgetSpec.h>
-#import "TransitWidget-Swift.h"
 
-// Must match the App Group enabled on both the app and widget targets.
-static NSString *const kAppGroup = @"group.com.transitwidget";
+// Implemented in WidgetReloader.swift. Declared here rather than importing
+// TransitWidget-Swift.h, which also exposes the Swift app delegate and fails
+// to compile without React's app delegate headers.
+@interface WidgetReloader : NSObject
++ (void)reloadAll;
+@end
+
+// group.$(APP_ID_PREFIX), written into Info.plist at build time; must match
+// the App Group in both targets' entitlements.
+static NSString *AppGroup(void)
+{
+  return [NSBundle.mainBundle objectForInfoDictionaryKey:@"AppGroup"];
+}
 static NSString *const kConfigKey = @"config";
 
 @interface RCTWidgetBridge : NSObject <NativeWidgetBridgeSpec>
@@ -17,7 +27,7 @@ RCT_EXPORT_MODULE(WidgetBridge)
            resolve:(RCTPromiseResolveBlock)resolve
             reject:(RCTPromiseRejectBlock)reject
 {
-  NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:kAppGroup];
+  NSUserDefaults *defaults = [[NSUserDefaults alloc] initWithSuiteName:AppGroup()];
   if (defaults == nil) {
     reject(@"no_app_group", @"App Group is not configured", nil);
     return;
@@ -29,7 +39,7 @@ RCT_EXPORT_MODULE(WidgetBridge)
 
 - (void)loadConfig:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
 {
-  resolve([[[NSUserDefaults alloc] initWithSuiteName:kAppGroup] stringForKey:kConfigKey]);
+  resolve([[[NSUserDefaults alloc] initWithSuiteName:AppGroup()] stringForKey:kConfigKey]);
 }
 
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
