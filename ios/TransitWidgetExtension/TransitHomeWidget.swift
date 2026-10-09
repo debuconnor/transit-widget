@@ -3,7 +3,7 @@ import SwiftUI
 import WidgetKit
 
 // Three widgets, matching the Android sizes:
-//   medium (4x2): buses on the left, 따릉이 on the right
+//   medium (4x2): one stop on the left, one 따릉이 station on the right
 //   small  (2x2): one stop or station, picked in the widget's settings
 //   small + lock-screen circle: one bus or one station (iOS has no 1x1 home widget)
 
@@ -13,6 +13,14 @@ struct TransitEntry: TimelineEntry {
   var choice: String?
 
   var sample: Bool { places.contains { $0.sample } }
+
+  /// The medium widget's pick of `kind` ("bus:<arsId>;bike:<id>"), or the first
+  /// of that kind when nothing was picked or it was removed. Same as WidgetContent.pick.
+  func pick(_ kind: String) -> TransitAPI.Place? {
+    let id = choice?.split(separator: ";").map { $0.split(separator: ":").map(String.init) }
+      .first { $0.first == kind }?.dropFirst().first
+    return places.first { $0.kind == kind && $0.id == id } ?? places.first { $0.kind == kind }
+  }
 
   /// The picked place, or the first one that fits when the pick was removed in the app.
   func place(kinds: Set<String> = ["bus", "bike"]) -> TransitAPI.Place? {
@@ -81,27 +89,10 @@ private func updatedText(_ entry: TransitEntry) -> some View {
 
 // MARK: - Medium (4x2)
 
-struct WideProvider: TimelineProvider {
-  func placeholder(in context: Context) -> TransitEntry { sampleEntry }
-
-  func getSnapshot(in context: Context, completion: @escaping (TransitEntry) -> Void) {
-    completion(sampleEntry)
-  }
-
-  func getTimeline(in context: Context, completion: @escaping (Timeline<TransitEntry>) -> Void) {
-    Task {
-      let entry = TransitEntry(date: Date(), places: await TransitAPI.load())
-      completion(Timeline(entries: [entry], policy: .after(nextRefresh())))
-    }
-  }
-}
-
 struct WideWidgetView: View {
   let entry: TransitEntry
 
   var body: some View {
-    let stops = entry.places.filter { $0.kind == "bus" }
-    let stations = entry.places.filter { $0.kind == "bike" }
     VStack(alignment: .leading, spacing: 4) {
       HStack {
         updatedText(entry)
@@ -110,29 +101,24 @@ struct WideWidgetView: View {
       }
       HStack(alignment: .top, spacing: 8) {
         VStack(alignment: .leading, spacing: 2) {
-          if stops.isEmpty {
-            Text("앱에서 버스 정류장을 추가하세요").font(.caption2).foregroundColor(.blue)
-          }
-          ForEach(stops.prefix(2), id: \.self) { stop in
+          if let stop = entry.pick("bus") {
             Text("🚌 " + TransitAPI.shortName(stop.name)).font(.caption2).bold()
               .foregroundColor(.secondary).lineLimit(1)
-            BusLines(place: stop, limit: stops.count > 1 ? 1 : 4)
+            BusLines(place: stop, limit: 4)
+          } else {
+            Text("앱에서 버스 정류장을 추가하세요").font(.caption2).foregroundColor(.blue)
           }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
         Divider()
         VStack(alignment: .leading, spacing: 2) {
-          if stations.isEmpty {
-            Text("앱에서 따릉이 대여소를 추가하세요").font(.caption2).foregroundColor(.blue)
+          if let station = entry.pick("bike") {
+            Text("🚲 " + TransitAPI.shortName(station.name)).font(.caption2).bold()
+              .foregroundColor(.secondary).lineLimit(1)
+            Text(station.bikes.map { "\($0)대" } ?? "실패")
+              .font(.system(size: 30, weight: .bold)).frame(maxWidth: .infinity)
           } else {
-            Text("🚲 따릉이").font(.caption2).bold().foregroundColor(.secondary)
-          }
-          ForEach(stations.prefix(4), id: \.self) { station in
-            HStack {
-              Text(TransitAPI.shortName(station.name)).font(.caption).lineLimit(1)
-              Spacer(minLength: 4)
-              Text(station.bikes.map { "\($0)대" } ?? "실패").font(.caption).bold()
-            }
+            Text("앱에서 따릉이 대여소를 추가하세요").font(.caption2).foregroundColor(.blue)
           }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -145,11 +131,16 @@ struct WideWidgetView: View {
 
 struct TransitHomeWidget: Widget {
   var body: some WidgetConfiguration {
-    StaticConfiguration(kind: "TransitHomeWidget", provider: WideProvider()) { entry in
+    AppIntentConfiguration(
+      kind: "TransitHomeWidget", intent: WideIntent.self,
+      provider: ChoiceProvider<WideIntent> { intent in
+        [intent.stop?.id, intent.station?.id].compactMap { $0 }.joined(separator: ";")
+      }
+    ) { entry in
       WideWidgetView(entry: entry)
     }
     .configurationDisplayName("버스 + 따릉이")
-    .description("왼쪽은 버스, 오른쪽은 따릉이")
+    .description("왼쪽은 버스 정류소 하나, 오른쪽은 따릉이 대여소 하나. 위젯을 길게 눌러 편집에서 고르세요.")
     .supportedFamilies([.systemMedium])
   }
 }
@@ -196,6 +187,26 @@ struct SingleQuery: EntityQuery {
 struct PlaceIntent: WidgetConfigurationIntent {
   static var title: LocalizedStringResource = "정류소 / 대여소 선택"
   @Parameter(title: "정류소 / 대여소") var place: PlaceEntity?
+}
+
+struct StopOptions: DynamicOptionsProvider {
+  func results() async throws -> [PlaceEntity] {
+    TransitAPI.options(single: false).filter { $0.id.hasPrefix("bus:") }
+      .map { PlaceEntity(id: $0.id, label: $0.label) }
+  }
+}
+
+struct StationOptions: DynamicOptionsProvider {
+  func results() async throws -> [PlaceEntity] {
+    TransitAPI.options(single: false).filter { $0.id.hasPrefix("bike:") }
+      .map { PlaceEntity(id: $0.id, label: $0.label) }
+  }
+}
+
+struct WideIntent: WidgetConfigurationIntent {
+  static var title: LocalizedStringResource = "정류소 + 대여소 선택"
+  @Parameter(title: "버스 정류소", optionsProvider: StopOptions()) var stop: PlaceEntity?
+  @Parameter(title: "따릉이 대여소", optionsProvider: StationOptions()) var station: PlaceEntity?
 }
 
 struct SingleIntent: WidgetConfigurationIntent {

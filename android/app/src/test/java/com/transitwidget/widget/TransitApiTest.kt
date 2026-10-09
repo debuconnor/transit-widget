@@ -58,6 +58,20 @@ class TransitApiTest {
   }
 
   @Test
+  fun widePick() {
+    val places = listOf(
+      Place("bus", "1", "A"), Place("bus", "2", "B"),
+      Place("bike", "ST-1", "C"), Place("bike", "ST-2", "D"),
+    )
+    assertEquals("2", WidgetContent.pick(places, "bus:2;bike:ST-2", "bus")?.id)
+    assertEquals("ST-2", WidgetContent.pick(places, "bus:2;bike:ST-2", "bike")?.id)
+    // Nothing picked, or the pick was removed in the app: first of that kind.
+    assertEquals("1", WidgetContent.pick(places, null, "bus")?.id)
+    assertEquals("ST-1", WidgetContent.pick(places, "bus:9;bike:ST-9", "bike")?.id)
+    assertEquals(null, WidgetContent.pick(places.take(2), "bus:2", "bike"))
+  }
+
+  @Test
   fun shortName() {
     assertEquals("망원역 1번출구 앞", WidgetContent.shortName("102. 망원역 1번출구 앞"))
     assertEquals("강남역", WidgetContent.shortName("강남역 (23285)"))

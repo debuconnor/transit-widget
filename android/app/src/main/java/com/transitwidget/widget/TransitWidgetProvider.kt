@@ -97,33 +97,29 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
   }
 }
 
-/** 4x2: buses on the left half, 따릉이 on the right half. */
+/** 4x2: one bus stop on the left half, one 따릉이 station on the right, picked when added. */
 class TransitWidgetProvider : BaseWidgetProvider() {
 
   override fun render(context: Context, widgetId: Int, places: List<Place>): RemoteViews {
     val views = RemoteViews(context.packageName, R.layout.transit_widget)
     views.removeAllViews(R.id.bus_col)
     views.removeAllViews(R.id.bike_col)
+    val choice = WidgetStore.loadChoice(context, widgetId)
 
-    val stops = places.filter { it.kind == "bus" }
-    if (stops.isEmpty()) {
+    val stop = WidgetContent.pick(places, choice, "bus")
+    if (stop == null) {
       views.addView(R.id.bus_col, text(context, R.layout.widget_note, "앱에서 버스 정류장을 추가하세요"))
-    }
-    var budget = MAX_LINES
-    for (stop in stops) {
-      if (budget < 2) break
+    } else {
       views.addView(R.id.bus_col, text(context, R.layout.widget_heading, "🚌 " + shortName(stop.name)))
-      budget -= 1 + addBusLines(context, views, R.id.bus_col, stop, budget - 1)
+      addBusLines(context, views, R.id.bus_col, stop, MAX_LINES)
     }
 
-    val stations = places.filter { it.kind == "bike" }
-    if (stations.isEmpty()) {
+    val station = WidgetContent.pick(places, choice, "bike")
+    if (station == null) {
       views.addView(R.id.bike_col, text(context, R.layout.widget_note, "앱에서 따릉이 대여소를 추가하세요"))
     } else {
-      views.addView(R.id.bike_col, text(context, R.layout.widget_heading, "🚲 따릉이"))
-    }
-    stations.take(MAX_LINES - 1).forEach {
-      views.addView(R.id.bike_col, line(context, shortName(it.name), it.bikes?.let { n -> "${n}대" } ?: "실패"))
+      views.addView(R.id.bike_col, text(context, R.layout.widget_heading, "🚲 " + shortName(station.name)))
+      views.addView(R.id.bike_col, text(context, R.layout.widget_big, station.bikes?.let { "${it}대" } ?: "실패"))
     }
 
     views.setTextViewText(R.id.updated, updatedText(places))
@@ -133,7 +129,7 @@ class TransitWidgetProvider : BaseWidgetProvider() {
   }
 
   private companion object {
-    const val MAX_LINES = 5
+    const val MAX_LINES = 4
   }
 }
 

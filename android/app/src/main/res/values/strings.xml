@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">대중교통 알리미</string>
     <string name="widget_wide_label">버스 + 따릉이</string>
-    <string name="widget_wide_description">왼쪽은 버스, 오른쪽은 따릉이</string>
+    <string name="widget_wide_description">왼쪽은 버스 정류소 하나, 오른쪽은 따릉이 대여소 하나</string>
     <string name="widget_place_label">정류소 / 대여소</string>
     <string name="widget_place_description">정류소 하나 또는 대여소 하나</string>
     <string name="widget_single_label">버스 하나 / 대여소 하나</string>

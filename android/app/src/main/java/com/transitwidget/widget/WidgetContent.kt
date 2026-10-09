@@ -18,6 +18,15 @@ object WidgetContent {
     name.replace(Regex("""^\d+\.\s*"""), "").replace(Regex("""\s*\(\d+\)$"""), "")
 
   /**
+   * The place of `kind` a 4x2 widget was set to ("bus:<arsId>;bike:<id>"),
+   * or the first one of that kind when nothing was picked or it was removed.
+   */
+  fun pick(places: List<Place>, choice: String?, kind: String): Place? {
+    val id = choice?.split(";")?.map { it.split(":") }?.firstOrNull { it[0] == kind }?.getOrNull(1)
+    return places.firstOrNull { it.kind == kind && it.id == id } ?: places.firstOrNull { it.kind == kind }
+  }
+
+  /**
    * What WidgetConfigActivity offers, as (label, choice) pairs. 2x2 offers
    * every stop and station; 1x1 offers each checked bus route and each station.
    */

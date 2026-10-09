@@ -91,13 +91,13 @@ per device and 10 App IDs per 7 days. This app uses 2 App IDs (app + widget).
 
 | Size | Android | iOS | Shows |
 | --- | --- | --- | --- |
-| 4x2 | 버스 + 따릉이 | medium | buses on the left half, 따릉이 on the right |
+| 4x2 | 버스 + 따릉이 | medium | one bus stop on the left half, one 따릉이 station on the right |
 | 2x2 | 정류소 / 대여소 | small | one stop or one station |
 | 1x1 | 버스 하나 / 대여소 하나 | small + lock-screen circle (iOS has no 1x1 home widget) | one bus (route + minutes) or one station's bike count; tap to refresh |
 
 Only the bus routes checked on the app's home screen are shown; with none
 checked the widgets say "알려주길 원하는 버스를 선택해보세요." "곧 도착" and
-under 5 minutes are red. The 2x2 and 1x1 widgets ask what to show when added
+under 5 minutes are red. Every widget asks what to show when added (the 4x2 asks for a stop, then a station), so several widgets can show different places
 (Android: a picker screen, reopened by long-pressing the widget on Android 12+;
 iOS: Edit Widget). The widget extension needs iOS 17 for that; the app itself
 still runs on iOS 15.1.
