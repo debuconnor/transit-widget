@@ -13,7 +13,7 @@ import { getRoute, nearestStop, Route, searchRoutes } from '../api/route';
 import { currentPosition, Position } from '../location';
 import { BusRoute, RecentRide } from '../types';
 import { C } from '../ui/colors';
-import { Chip, FloatingAction, SearchBar, Tag } from '../ui/Controls';
+import { Chip, PrimaryButton, SearchBar, Tag } from '../ui/Controls';
 import Icon from '../ui/Icon';
 import { Leading, Row, Section } from '../ui/List';
 import { IOS } from '../ui/platform';
@@ -173,6 +173,15 @@ export default function RouteSearchScreen({
                     )}m 기준 추천`
                   : '위치를 몰라서 첫 정류장부터 보여줘요'}
               </Text>
+              {/* In the list, not floating: on iOS 26 the search field sits
+                  at the bottom and would cover a floating button. */}
+              <PrimaryButton
+                label="다음 · 내릴 곳 고르기"
+                onPress={() =>
+                  onPick(picked.route, picked.direction, picked.near)
+                }
+                style={styles.next}
+              />
             </>
           )}
         </View>
@@ -265,14 +274,6 @@ export default function RouteSearchScreen({
           </>
         )}
       </ScrollView>
-      {picked?.detail && (
-        <FloatingAction
-          label="다음 · 내릴 곳 고르기"
-          shortLabel="내릴 곳 고르기"
-          icon="chevronRight"
-          onPress={() => onPick(picked.route, picked.direction, picked.near)}
-        />
-      )}
     </View>
   );
 }
@@ -294,7 +295,7 @@ function shortDate(iso: string) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingBottom: 120 },
+  content: { paddingBottom: 40 },
   subtitle: {
     fontSize: 15,
     color: C.textSecondary,
@@ -311,6 +312,7 @@ const styles = StyleSheet.create({
   type: { fontSize: 13, color: C.accent, fontWeight: '400' },
   recentTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   picked: { paddingHorizontal: 16, paddingBottom: 14, gap: 8 },
+  next: { marginTop: 6 },
   dirs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   link: { color: C.accent },
 });

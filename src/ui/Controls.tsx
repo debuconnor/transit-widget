@@ -42,19 +42,26 @@ export function PrimaryButton({
   );
   if (IOS_GLASS) {
     return (
-      <Pressable
-        onPress={onPress}
-        disabled={disabled}
-        style={[disabled && styles.disabled, style]}
+      // The touchable sits inside the glass so the native glass view never
+      // takes the touch.
+      <LiquidGlassView
+        interactive
+        tintColor={C.accent}
+        style={[
+          styles.primary,
+          styles.glassPrimary,
+          disabled && styles.disabled,
+          style,
+        ]}
       >
-        <LiquidGlassView
-          interactive
-          tintColor={C.accent}
-          style={[styles.primary, styles.glassPrimary]}
+        <Pressable
+          onPress={onPress}
+          disabled={disabled}
+          style={styles.glassTouch}
         >
           {content}
-        </LiquidGlassView>
-      </Pressable>
+        </Pressable>
+      </LiquidGlassView>
     );
   }
   return (
@@ -146,11 +153,16 @@ export function CloseButton({ onPress }: { onPress: () => void }) {
   const icon = <Icon name="close" size={22} color={C.text} />;
   if (IOS_GLASS) {
     return (
-      <Pressable onPress={onPress} accessibilityLabel="닫기" hitSlop={6}>
-        <LiquidGlassView interactive style={styles.glassCircle}>
+      <LiquidGlassView interactive style={styles.glassCircle}>
+        <Pressable
+          onPress={onPress}
+          accessibilityLabel="닫기"
+          hitSlop={6}
+          style={styles.glassTouch}
+        >
           {icon}
-        </LiquidGlassView>
-      </Pressable>
+        </Pressable>
+      </LiquidGlassView>
     );
   }
   return (
@@ -357,7 +369,14 @@ const styles = StyleSheet.create({
     backgroundColor: C.accent,
     justifyContent: 'center',
   },
-  glassPrimary: { backgroundColor: 'transparent' },
+  glassPrimary: { backgroundColor: 'transparent', paddingHorizontal: 0 },
+  glassTouch: {
+    flex: 1,
+    alignSelf: 'stretch',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
   primaryContent: {
     flexDirection: 'row',
     alignItems: 'center',
