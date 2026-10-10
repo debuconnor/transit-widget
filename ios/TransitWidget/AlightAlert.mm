@@ -10,6 +10,11 @@
 - (nullable NSString *)statusJson;
 @end
 
+@interface OneShotLocation : NSObject
+@property (class, nonatomic, readonly) OneShotLocation *shared;
+- (void)get:(void (^)(NSString *_Nullable json))completion;
+@end
+
 // JS side: src/native/NativeAlightAlert.ts.
 @interface RCTAlightAlert : NSObject <NativeAlightAlertSpec>
 @end
@@ -45,6 +50,13 @@ RCT_EXPORT_MODULE(AlightAlert)
 - (void)getStatus:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
 {
   resolve([AlightController.shared statusJson]);
+}
+
+- (void)getLocation:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject
+{
+  [OneShotLocation.shared get:^(NSString *json) {
+    resolve(json);
+  }];
 }
 
 - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:

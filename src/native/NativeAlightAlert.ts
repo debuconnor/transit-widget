@@ -14,6 +14,9 @@ export interface Spec extends TurboModule {
   stop(): Promise<void>;
   /** AlightStatus as JSON, or null when no ride has been started. */
   getStatus(): Promise<string | null>;
+  /** One position fix as {"lat","lng","accuracy"} JSON, or null when location
+   * permission is denied or no fix comes. Asks for permission first. */
+  getLocation(): Promise<string | null>;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('AlightAlert');

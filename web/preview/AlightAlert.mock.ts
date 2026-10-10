@@ -156,4 +156,26 @@ export default {
   },
   getStatus: async () =>
     plan ? JSON.stringify({ plan, passed: state.passed, ended }) : null,
+  // A fixed test spot from the panel, or the browser's real position.
+  getLocation: async () => {
+    const spot = $<HTMLSelectElement>('lab-where')?.value ?? 'gps';
+    if (spot !== 'gps') {
+      const [lat, lng] = spot.split(',').map(Number);
+      return JSON.stringify({ lat, lng, accuracy: 10 });
+    }
+    return new Promise<string | null>(resolve =>
+      navigator.geolocation.getCurrentPosition(
+        p =>
+          resolve(
+            JSON.stringify({
+              lat: p.coords.latitude,
+              lng: p.coords.longitude,
+              accuracy: p.coords.accuracy,
+            }),
+          ),
+        () => resolve(null),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+      ),
+    );
+  },
 };

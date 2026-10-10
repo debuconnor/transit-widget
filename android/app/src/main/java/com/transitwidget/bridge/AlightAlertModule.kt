@@ -1,9 +1,17 @@
 package com.transitwidget.bridge
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.core.content.ContextCompat
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -73,8 +81,80 @@ class AlightAlertModule(private val context: ReactApplicationContext) :
     promise.resolve(AlightStore.loadJson(context))
   }
 
+  override fun getLocation(promise: Promise) {
+    if (LOCATION.any(::granted)) {
+      fix(promise)
+      return
+    }
+    val activity = context.currentActivity as? PermissionAwareActivity
+    if (activity == null) {
+      promise.resolve(null)
+      return
+    }
+    activity.requestPermissions(LOCATION.toTypedArray(), LOCATION_REQUEST_CODE) { code, _, _ ->
+      if (code != LOCATION_REQUEST_CODE) return@requestPermissions false
+      // Approximate location is enough to find nearby stops.
+      if (LOCATION.any(::granted)) fix(promise) else promise.resolve(null)
+      true
+    }
+  }
+
+  private fun granted(permission: String) =
+    ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+  /** A fix from the last 2 minutes if there is one, else one fresh fix (null after 15 s). */
+  @SuppressLint("MissingPermission")
+  private fun fix(promise: Promise) {
+    val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+    val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+      .filter { lm.isProviderEnabled(it) }
+    val recent = providers.mapNotNull { lm.getLastKnownLocation(it) }
+      .filter { System.currentTimeMillis() - it.time < RECENT_MS }
+      .minByOrNull { it.accuracy }
+    if (recent != null) {
+      promise.resolve(json(recent))
+      return
+    }
+    // Network answers fast indoors; GPS when network location is off.
+    val provider = providers.lastOrNull()
+    if (provider == null) {
+      promise.resolve(null)
+      return
+    }
+    val handler = Handler(Looper.getMainLooper())
+    var done = false
+    lateinit var listener: LocationListener
+    val finish = { loc: Location? ->
+      if (!done) {
+        done = true
+        lm.removeUpdates(listener)
+        handler.removeCallbacksAndMessages(null)
+        promise.resolve(loc?.let(::json))
+      }
+    }
+    // All methods spelled out: before API 30 the others have no default body.
+    listener = object : LocationListener {
+      override fun onLocationChanged(location: Location) = finish(location)
+      override fun onProviderEnabled(provider: String) {}
+      override fun onProviderDisabled(provider: String) {}
+      override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+    }
+    handler.postDelayed({ finish(null) }, FIX_TIMEOUT_MS)
+    lm.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
+  }
+
+  private fun json(loc: Location) = JSONObject()
+    .put("lat", loc.latitude)
+    .put("lng", loc.longitude)
+    .put("accuracy", if (loc.hasAccuracy()) loc.accuracy.toDouble() else 0.0)
+    .toString()
+
   private companion object {
     const val REQUEST_CODE = 4101
+    const val LOCATION_REQUEST_CODE = 4102
+    const val RECENT_MS = 2 * 60_000L
+    const val FIX_TIMEOUT_MS = 15_000L
+    val LOCATION = listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
     val PERMISSIONS = buildList {
       // Android 12+ ignores a fine request without coarse in the same call.
       add(Manifest.permission.ACCESS_COARSE_LOCATION)
