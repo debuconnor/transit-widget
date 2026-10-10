@@ -35,6 +35,10 @@ export default defineConfig({
     alias: [
       { find: /^react-native$/, replacement: 'react-native-web' },
       {
+        find: /^@react-native\/assets-registry\/registry$/,
+        replacement: resolve(__dirname, 'assets-registry.web.ts'),
+      },
+      {
         find: /^.*\/native\/NativeWidgetBridge$/,
         replacement: resolve(__dirname, 'WidgetBridge.mock.ts'),
       },

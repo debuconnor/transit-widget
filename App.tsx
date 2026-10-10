@@ -1,6 +1,16 @@
+import {
+  createNavigationContainerRef,
+  DarkTheme,
+  DefaultTheme,
+  NavigationContainer,
+} from '@react-navigation/native';
+import {
+  createNativeStackNavigator,
+  NativeStackNavigationOptions,
+} from '@react-navigation/native-stack';
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, StatusBar, StyleSheet, Text } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { AppState, Platform, StatusBar, useColorScheme } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import AlightAlert from './src/native/NativeAlightAlert';
 import { currentPosition } from './src/location';
 import AlightPickScreen, {
@@ -8,6 +18,7 @@ import AlightPickScreen, {
   DEFAULT_PREFS,
 } from './src/screens/AlightPickScreen';
 import AlightRideScreen from './src/screens/AlightRideScreen';
+import AlightSheet, { SheetTrip } from './src/screens/AlightSheet';
 import HomeScreen from './src/screens/HomeScreen';
 import RouteSearchScreen from './src/screens/RouteSearchScreen';
 import SearchScreen from './src/screens/SearchScreen';
@@ -20,38 +31,84 @@ import {
   FavoriteKind,
   RecentRide,
 } from './src/types';
+import { C } from './src/ui/colors';
+import { MenuButton } from './src/ui/Controls';
+import { IOS, IOS_GLASS } from './src/ui/platform';
 
-type Screen =
-  | { name: 'home' }
-  | { name: 'search'; kind: FavoriteKind }
-  | { name: 'routeSearch' }
-  | {
-      name: 'pick';
-      routeName: string;
-      busRouteId: string;
-      board: Boarding;
-      vehId?: string;
-      destArsId?: string;
-    }
-  | { name: 'ride' };
+type PickParams = {
+  routeName: string;
+  busRouteId: string;
+  board: Boarding;
+  vehId?: string;
+  destArsId?: string;
+};
+
+export type RootStack = {
+  Home: undefined;
+  Search: { kind: FavoriteKind };
+  RouteSearch: undefined;
+  Pick: PickParams;
+  AlightSheet: SheetTrip;
+  Ride: undefined;
+};
+
+const Stack = createNativeStackNavigator<RootStack>();
+const nav = createNavigationContainerRef<RootStack>();
 
 // "강남역 (23285)" -> "강남역"
 const stopName = (fav: Favorite) => fav.name.replace(/\s*\(\d+\)$/, '');
 
 /** Alight alert from a stop's arrival row: boarding there, on that route. */
-const fromArrival = (name: string, a: BusArrival): Screen => ({
-  name: 'pick',
+const fromArrival = (name: string, a: BusArrival): PickParams => ({
   routeName: a.route,
   busRouteId: a.busRouteId,
   board: { seq: a.staOrd, name },
   vehId: a.vehId,
 });
 
-const HOME: Screen = { name: 'home' };
+const ADD_ITEMS = [
+  {
+    kind: 'bus',
+    label: '버스 정류장',
+    symbol: 'bus',
+    icon: 'directionsBus',
+  },
+  {
+    kind: 'bike',
+    label: '따릉이 대여소',
+    symbol: 'bicycle',
+    icon: 'pedalBike',
+  },
+] as const;
+
+// Header colors are typed as strings but take PlatformColor too.
+const color = (c: unknown) => c as string;
+
+// iOS: transparent bars, so iOS 26 draws Liquid Glass and the scroll edge
+// effect over the content (the browser preview's JS header can't, so it
+// stays solid there). Android: a flat Material 3 top app bar.
+const SCREEN_OPTIONS: NativeStackNavigationOptions = IOS
+  ? {
+      ...(Platform.OS === 'ios'
+        ? { headerTransparent: true }
+        : { headerStyle: { backgroundColor: color(C.background) } }),
+      headerBackButtonDisplayMode: 'minimal',
+      headerLargeTitleShadowVisible: false,
+      headerShadowVisible: false,
+      contentStyle: { backgroundColor: C.background },
+      headerBlurEffect: IOS_GLASS ? undefined : 'systemChromeMaterial',
+    }
+  : {
+      headerStyle: { backgroundColor: color(C.background) },
+      headerTintColor: color(C.text),
+      headerTitleStyle: { fontSize: 22, fontWeight: '400' },
+      headerShadowVisible: false,
+      contentStyle: { backgroundColor: C.background },
+    };
 
 export default function App() {
+  const scheme = useColorScheme();
   const [favorites, setFavorites] = useState<Favorite[]>([]);
-  const [screen, setScreen] = useState<Screen>(HOME);
   const [ride, setRide] = useState<AlightStatus | null>(null);
   const [recent, setRecent] = useState<RecentRide[]>([]);
   const [prefs, setPrefs] = useState<AlertPrefs>(DEFAULT_PREFS);
@@ -63,14 +120,17 @@ export default function App() {
 
   // The ride is followed natively; poll it while the app is on screen. A ride
   // already going (opened from its notification) lands on its screen.
-  useEffect(() => {
+  const openRunningRide = useCallback(() => {
     AlightAlert.getStatus().then(json => {
       const status = json ? (JSON.parse(json) as AlightStatus) : null;
       setRide(status);
       if (status && !status.ended) {
-        setScreen({ name: 'ride' });
+        nav.navigate('Ride');
       }
     });
+  }, []);
+
+  useEffect(() => {
     const timer = setInterval(() => {
       if (AppState.currentState === 'active') {
         refreshRide();
@@ -94,133 +154,231 @@ export default function App() {
     saveFavorites(next);
   };
 
+  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const theme = {
+    ...base,
+    colors: {
+      ...base.colors,
+      primary: color(C.accent),
+      background: color(C.background),
+    },
+  };
+
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="dark-content" />
-      <SafeAreaView style={styles.root}>
-        <Text style={styles.title}>대중교통 알리미</Text>
-        {screen.name === 'pick' ? (
-          <AlightPickScreen
-            key={`${screen.busRouteId}:${JSON.stringify(screen.board)}`}
-            routeName={screen.routeName}
-            busRouteId={screen.busRouteId}
-            board={screen.board}
-            vehId={screen.vehId}
-            destArsId={screen.destArsId}
-            prefs={prefs}
-            onCancel={() => setScreen(HOME)}
-            onStart={async (plan, rideInfo, nextPrefs) => {
-              await AlightAlert.start(JSON.stringify(plan));
-              setPrefs(nextPrefs);
-              setRecent(await saveRide(rideInfo, nextPrefs));
-              await refreshRide();
-              setScreen({ name: 'ride' });
-            }}
-          />
-        ) : screen.name === 'routeSearch' ? (
-          <RouteSearchScreen
-            recent={recent}
-            onCancel={() => setScreen(HOME)}
-            onPick={(route, direction, near) =>
-              setScreen({
-                name: 'pick',
-                routeName: route.name,
-                busRouteId: route.busRouteId,
-                board: { direction, near },
-              })
-            }
-            onPickRecent={async r =>
-              setScreen({
-                name: 'pick',
-                routeName: r.routeName,
-                busRouteId: r.busRouteId,
-                board: {
-                  direction: r.direction,
-                  near: await currentPosition(),
-                },
-                destArsId: r.toArsId,
-              })
-            }
-          />
-        ) : screen.name === 'ride' && ride ? (
-          <AlightRideScreen
-            status={ride}
-            onBack={() => setScreen(HOME)}
-            onStop={async () => {
-              await AlightAlert.stop();
-              await refreshRide();
-            }}
-          />
-        ) : screen.name === 'search' ? (
-          <SearchScreen
-            kind={screen.kind}
-            onCancel={() => setScreen(HOME)}
-            onPick={fav => {
-              const exists = favorites.some(
-                f => f.kind === fav.kind && f.id === fav.id,
-              );
-              if (!exists) {
-                update([...favorites, fav]);
-              }
-              setScreen(HOME);
-            }}
-          />
-        ) : (
-          <HomeScreen
-            favorites={favorites}
-            onAdd={kind => setScreen({ name: 'search', kind })}
-            onAlight={(favorite, arrival) =>
-              setScreen(fromArrival(stopName(favorite), arrival))
-            }
-            onNearbyAlight={(stop, arrival) =>
-              setScreen(fromArrival(stop.name, arrival))
-            }
-            onAddNearby={stop =>
-              update([
-                ...favorites,
+      <StatusBar
+        barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'}
+      />
+      <NavigationContainer ref={nav} theme={theme} onReady={openRunningRide}>
+        <Stack.Navigator screenOptions={SCREEN_OPTIONS}>
+          <Stack.Screen
+            name="Home"
+            options={({ navigation }) => ({
+              title: '대중교통 알리미',
+              headerLargeTitleEnabled: true,
+              // Native UIMenu on iOS, a Material 3 menu on Android.
+              unstable_headerRightItems: () => [
                 {
-                  kind: 'bus',
-                  id: stop.arsId,
-                  name: `${stop.name} (${stop.arsId})`,
+                  type: 'menu',
+                  label: '추가',
+                  icon: { type: 'sfSymbol', name: 'plus' },
+                  menu: {
+                    items: ADD_ITEMS.map(item => ({
+                      type: 'action' as const,
+                      label: item.label,
+                      icon: { type: 'sfSymbol' as const, name: item.symbol },
+                      onPress: () =>
+                        navigation.navigate('Search', { kind: item.kind }),
+                    })),
+                  },
                 },
-              ])
-            }
-            onRouteAlert={() => setScreen({ name: 'routeSearch' })}
-            ride={ride}
-            onOpenRide={() => setScreen({ name: 'ride' })}
-            onToggleRoute={(fav, route) => {
-              const routes = fav.routes ?? [];
-              const next = routes.includes(route)
-                ? routes.filter(r => r !== route)
-                : [...routes, route];
-              update(
-                favorites.map(f =>
-                  f.kind === fav.kind && f.id === fav.id
-                    ? { ...f, routes: next }
-                    : f,
-                ),
-              );
+              ],
+              headerRight: () => (
+                <MenuButton
+                  icon="add"
+                  label="추가"
+                  items={ADD_ITEMS.map(item => ({
+                    label: item.label,
+                    icon: item.icon,
+                    onPress: () =>
+                      navigation.navigate('Search', { kind: item.kind }),
+                  }))}
+                />
+              ),
+            })}
+          >
+            {({ navigation }) => (
+              <HomeScreen
+                favorites={favorites}
+                onAlight={(favorite, arrival) =>
+                  navigation.navigate(
+                    'Pick',
+                    fromArrival(stopName(favorite), arrival),
+                  )
+                }
+                onNearbyAlight={(stop, arrival) =>
+                  navigation.navigate('Pick', fromArrival(stop.name, arrival))
+                }
+                onAddNearby={stop =>
+                  update([
+                    ...favorites,
+                    {
+                      kind: 'bus',
+                      id: stop.arsId,
+                      name: `${stop.name} (${stop.arsId})`,
+                    },
+                  ])
+                }
+                onRouteAlert={() => navigation.navigate('RouteSearch')}
+                ride={ride}
+                onOpenRide={() => navigation.navigate('Ride')}
+                onToggleRoute={(fav, route) => {
+                  const routes = fav.routes ?? [];
+                  const next = routes.includes(route)
+                    ? routes.filter(r => r !== route)
+                    : [...routes, route];
+                  update(
+                    favorites.map(f =>
+                      f.kind === fav.kind && f.id === fav.id
+                        ? { ...f, routes: next }
+                        : f,
+                    ),
+                  );
+                }}
+                onRemove={fav =>
+                  update(
+                    favorites.filter(
+                      f => !(f.kind === fav.kind && f.id === fav.id),
+                    ),
+                  )
+                }
+              />
+            )}
+          </Stack.Screen>
+          <Stack.Screen
+            name="Search"
+            options={({ route }) => ({
+              title:
+                route.params.kind === 'bus'
+                  ? '버스 정류장 추가'
+                  : '따릉이 대여소 추가',
+            })}
+          >
+            {({ navigation, route }) => (
+              <SearchScreen
+                kind={route.params.kind}
+                onPick={fav => {
+                  const exists = favorites.some(
+                    f => f.kind === fav.kind && f.id === fav.id,
+                  );
+                  if (!exists) {
+                    update([...favorites, fav]);
+                  }
+                  navigation.goBack();
+                }}
+              />
+            )}
+          </Stack.Screen>
+          <Stack.Screen
+            name="RouteSearch"
+            options={{
+              title: '몇 번 버스 타요?',
+              headerLargeTitleEnabled: true,
             }}
-            onRemove={fav =>
-              update(
-                favorites.filter(
-                  f => !(f.kind === fav.kind && f.id === fav.id),
-                ),
-              )
+          >
+            {({ navigation }) => (
+              <RouteSearchScreen
+                recent={recent}
+                onPick={(route, direction, near) =>
+                  navigation.navigate('Pick', {
+                    routeName: route.name,
+                    busRouteId: route.busRouteId,
+                    board: { direction, near },
+                  })
+                }
+                onPickRecent={async r =>
+                  navigation.navigate('Pick', {
+                    routeName: r.routeName,
+                    busRouteId: r.busRouteId,
+                    board: {
+                      direction: r.direction,
+                      near: await currentPosition(),
+                    },
+                    destArsId: r.toArsId,
+                  })
+                }
+              />
+            )}
+          </Stack.Screen>
+          <Stack.Screen
+            name="Pick"
+            options={({ route }) => ({
+              title: `${route.params.routeName} · 어디서 내려요?`,
+              headerLargeTitleEnabled: true,
+            })}
+          >
+            {({ navigation, route }) => (
+              <AlightPickScreen
+                key={`${route.params.busRouteId}:${JSON.stringify(
+                  route.params.board,
+                )}`}
+                {...route.params}
+                alertBefore={prefs.alertBefore}
+                onDest={trip => navigation.navigate('AlightSheet', trip)}
+              />
+            )}
+          </Stack.Screen>
+          <Stack.Screen
+            name="AlightSheet"
+            options={{
+              presentation: 'formSheet',
+              sheetAllowedDetents: 'fitToContents',
+              sheetGrabberVisible: true,
+              sheetCornerRadius: IOS ? undefined : 28,
+              headerShown: false,
+              contentStyle: {
+                backgroundColor: IOS_GLASS ? 'transparent' : C.sheet,
+              },
+            }}
+          >
+            {({ navigation, route }) => (
+              <AlightSheet
+                trip={route.params}
+                prefs={prefs}
+                onPrefs={setPrefs}
+                onClose={() => navigation.goBack()}
+                onStart={async (plan, rideInfo) => {
+                  await AlightAlert.start(JSON.stringify(plan));
+                  setRecent(await saveRide(rideInfo, prefs));
+                  await refreshRide();
+                  navigation.reset({
+                    index: 1,
+                    routes: [{ name: 'Home' }, { name: 'Ride' }],
+                  });
+                }}
+              />
+            )}
+          </Stack.Screen>
+          <Stack.Screen
+            name="Ride"
+            options={{
+              title: ride ? `${ride.plan.routeName}번` : '하차 알림',
+            }}
+          >
+            {() =>
+              ride ? (
+                <AlightRideScreen
+                  status={ride}
+                  onStop={async () => {
+                    await AlightAlert.stop();
+                    await refreshRide();
+                  }}
+                />
+              ) : null
             }
-          />
-        )}
-      </SafeAreaView>
+          </Stack.Screen>
+        </Stack.Navigator>
+      </NavigationContainer>
     </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: 'white' },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    paddingHorizontal: 16,
-    paddingTop: 8,
-  },
-});
