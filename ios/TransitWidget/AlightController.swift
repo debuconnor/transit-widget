@@ -224,3 +224,78 @@ extension AlightController: UNUserNotificationCenterDelegate {
     completionHandler([.banner, .sound])
   }
 }
+
+/// One position fix for finding nearby stops, with its own CLLocationManager so
+/// it never feeds a ride being followed. Called from AlightAlert.mm.
+@objc(OneShotLocation) public final class OneShotLocation: NSObject, CLLocationManagerDelegate {
+  @objc public static let shared = OneShotLocation()
+
+  /// A fix this recent is used as is.
+  private static let maxAge: TimeInterval = 120
+  private static let timeout: TimeInterval = 15
+
+  private let manager = CLLocationManager()
+  private var waiting: [(String?) -> Void] = []
+  private var timer: Timer?
+
+  override private init() {
+    super.init()
+    manager.delegate = self
+    manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
+  }
+
+  /// Calls back with {"lat","lng","accuracy"} JSON, or nil without permission or a fix.
+  @objc public func get(_ completion: @escaping (String?) -> Void) {
+    if let loc = manager.location, -loc.timestamp.timeIntervalSinceNow < Self.maxAge {
+      completion(Self.json(loc))
+      return
+    }
+    waiting.append(completion)
+    if waiting.count > 1 { return }
+    switch manager.authorizationStatus {
+    case .notDetermined:
+      manager.requestWhenInUseAuthorization()  // continues in the delegate
+    case .authorizedWhenInUse, .authorizedAlways:
+      request()
+    default:
+      finish(nil)
+    }
+  }
+
+  private func request() {
+    timer = Timer.scheduledTimer(withTimeInterval: Self.timeout, repeats: false) { [weak self] _ in
+      self?.finish(nil)
+    }
+    manager.requestLocation()
+  }
+
+  private func finish(_ json: String?) {
+    timer?.invalidate()
+    timer = nil
+    let done = waiting
+    waiting = []
+    done.forEach { $0(json) }
+  }
+
+  private static func json(_ loc: CLLocation) -> String {
+    let c = loc.coordinate
+    return "{\"lat\":\(c.latitude),\"lng\":\(c.longitude),\"accuracy\":\(max(loc.horizontalAccuracy, 0))}"
+  }
+
+  public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+    guard !waiting.isEmpty, timer == nil else { return }
+    switch manager.authorizationStatus {
+    case .notDetermined: return
+    case .authorizedWhenInUse, .authorizedAlways: request()
+    default: finish(nil)
+    }
+  }
+
+  public func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+    if let loc = locations.last { finish(Self.json(loc)) }
+  }
+
+  public func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+    finish(nil)
+  }
+}

@@ -28,6 +28,17 @@
 <div id="wrap">
   <div id="phone"><div id="root"></div></div>
   <div id="lab">
+    <h2>내 위치 (가까운 정류장, 타는 곳)</h2>
+    <label>
+      <select id="lab-where">
+        <option value="gps">실제 GPS</option>
+        <option value="37.4979,127.0276" selected>강남역 사거리</option>
+        <option value="37.5657,126.9769">시청</option>
+        <option value="37.5560,126.9105">망원역</option>
+        <option value="37.5048,127.0049">고속터미널</option>
+      </select>
+    </label>
+    <p class="muted">바꾼 다음 홈의 "다시 찾기 ↻"를 누르세요. PC에서는 실제 GPS가 부정확하거나 막힐 수 있어요.</p>
     <h2>하차 알림 테스트</h2>
     <label><input type="radio" name="lab-src" value="sim" checked> 시뮬레이션 (버스가 정류장을 따라 달림)</label>
     <label style="margin-left:22px">속도

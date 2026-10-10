@@ -1,5 +1,5 @@
 import { KEYS, isMockBus } from '../config';
-import { BusArrival, BusStop } from '../types';
+import { BusArrival, BusStop, NearbyStop } from '../types';
 import { fetchJson } from './http';
 import { MOCK_BUS_STOPS, mockBusArrivals } from './mock';
 
@@ -63,6 +63,28 @@ export async function searchBusStops(keyword: string): Promise<BusStop[]> {
   return items
     .filter(i => i.arsId !== '0')
     .map(i => ({ arsId: i.arsId, name: i.stNm }));
+}
+
+/**
+ * Stops within `radius` metres of a point, nearest first. Stops without an
+ * ARS number (virtual or not stopping, arsId "0") are left out.
+ */
+export async function getNearbyStops(
+  lat: number,
+  lng: number,
+  radius = 300,
+): Promise<NearbyStop[]> {
+  if (isMockBus()) {
+    return MOCK_BUS_STOPS.map((s, i) => ({ ...s, dist: 80 + i * 90 }));
+  }
+  const items = await call<{ arsId: string; stationNm: string; dist: string }>(
+    'getStationByPos',
+    { tmX: String(lng), tmY: String(lat), radius: String(radius) },
+  );
+  return items
+    .filter(i => i.arsId !== '0')
+    .map(i => ({ arsId: i.arsId, name: i.stationNm, dist: Number(i.dist) }))
+    .sort((a, b) => a.dist - b.dist);
 }
 
 export async function getBusArrivals(arsId: string): Promise<BusArrival[]> {

@@ -2,18 +2,50 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, StatusBar, StyleSheet, Text } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import AlightAlert from './src/native/NativeAlightAlert';
+import { currentPosition } from './src/location';
+import AlightPickScreen, {
+  Boarding,
+  DEFAULT_PREFS,
+} from './src/screens/AlightPickScreen';
 import AlightRideScreen from './src/screens/AlightRideScreen';
-import AlightSetupScreen from './src/screens/AlightSetupScreen';
 import HomeScreen from './src/screens/HomeScreen';
+import RouteSearchScreen from './src/screens/RouteSearchScreen';
 import SearchScreen from './src/screens/SearchScreen';
-import { loadFavorites, saveFavorites } from './src/storage/config';
-import { AlightStatus, BusArrival, Favorite, FavoriteKind } from './src/types';
+import { loadConfig, saveFavorites, saveRide } from './src/storage/config';
+import {
+  AlertPrefs,
+  AlightStatus,
+  BusArrival,
+  Favorite,
+  FavoriteKind,
+  RecentRide,
+} from './src/types';
 
 type Screen =
   | { name: 'home' }
   | { name: 'search'; kind: FavoriteKind }
-  | { name: 'alight'; favorite: Favorite; arrival: BusArrival }
+  | { name: 'routeSearch' }
+  | {
+      name: 'pick';
+      routeName: string;
+      busRouteId: string;
+      board: Boarding;
+      vehId?: string;
+      destArsId?: string;
+    }
   | { name: 'ride' };
+
+// "강남역 (23285)" -> "강남역"
+const stopName = (fav: Favorite) => fav.name.replace(/\s*\(\d+\)$/, '');
+
+/** Alight alert from a stop's arrival row: boarding there, on that route. */
+const fromArrival = (name: string, a: BusArrival): Screen => ({
+  name: 'pick',
+  routeName: a.route,
+  busRouteId: a.busRouteId,
+  board: { seq: a.staOrd, name },
+  vehId: a.vehId,
+});
 
 const HOME: Screen = { name: 'home' };
 
@@ -21,6 +53,8 @@ export default function App() {
   const [favorites, setFavorites] = useState<Favorite[]>([]);
   const [screen, setScreen] = useState<Screen>(HOME);
   const [ride, setRide] = useState<AlightStatus | null>(null);
+  const [recent, setRecent] = useState<RecentRide[]>([]);
+  const [prefs, setPrefs] = useState<AlertPrefs>(DEFAULT_PREFS);
 
   const refreshRide = useCallback(async () => {
     const json = await AlightAlert.getStatus();
@@ -47,9 +81,11 @@ export default function App() {
 
   useEffect(() => {
     // Also re-saves on launch so widgets pick up keys added after install.
-    loadFavorites().then(favs => {
-      setFavorites(favs);
-      saveFavorites(favs);
+    loadConfig().then(config => {
+      setFavorites(config.favorites);
+      setRecent(config.recent ?? []);
+      setPrefs({ ...DEFAULT_PREFS, ...config.prefs });
+      saveFavorites(config.favorites);
     });
   }, []);
 
@@ -63,16 +99,48 @@ export default function App() {
       <StatusBar barStyle="dark-content" />
       <SafeAreaView style={styles.root}>
         <Text style={styles.title}>대중교통 알리미</Text>
-        {screen.name === 'alight' ? (
-          <AlightSetupScreen
-            favorite={screen.favorite}
-            arrival={screen.arrival}
+        {screen.name === 'pick' ? (
+          <AlightPickScreen
+            key={`${screen.busRouteId}:${JSON.stringify(screen.board)}`}
+            routeName={screen.routeName}
+            busRouteId={screen.busRouteId}
+            board={screen.board}
+            vehId={screen.vehId}
+            destArsId={screen.destArsId}
+            prefs={prefs}
             onCancel={() => setScreen(HOME)}
-            onStart={async plan => {
+            onStart={async (plan, rideInfo, nextPrefs) => {
               await AlightAlert.start(JSON.stringify(plan));
+              setPrefs(nextPrefs);
+              setRecent(await saveRide(rideInfo, nextPrefs));
               await refreshRide();
               setScreen({ name: 'ride' });
             }}
+          />
+        ) : screen.name === 'routeSearch' ? (
+          <RouteSearchScreen
+            recent={recent}
+            onCancel={() => setScreen(HOME)}
+            onPick={(route, direction, near) =>
+              setScreen({
+                name: 'pick',
+                routeName: route.name,
+                busRouteId: route.busRouteId,
+                board: { direction, near },
+              })
+            }
+            onPickRecent={async r =>
+              setScreen({
+                name: 'pick',
+                routeName: r.routeName,
+                busRouteId: r.busRouteId,
+                board: {
+                  direction: r.direction,
+                  near: await currentPosition(),
+                },
+                destArsId: r.toArsId,
+              })
+            }
           />
         ) : screen.name === 'ride' && ride ? (
           <AlightRideScreen
@@ -102,8 +170,22 @@ export default function App() {
             favorites={favorites}
             onAdd={kind => setScreen({ name: 'search', kind })}
             onAlight={(favorite, arrival) =>
-              setScreen({ name: 'alight', favorite, arrival })
+              setScreen(fromArrival(stopName(favorite), arrival))
             }
+            onNearbyAlight={(stop, arrival) =>
+              setScreen(fromArrival(stop.name, arrival))
+            }
+            onAddNearby={stop =>
+              update([
+                ...favorites,
+                {
+                  kind: 'bus',
+                  id: stop.arsId,
+                  name: `${stop.name} (${stop.arsId})`,
+                },
+              ])
+            }
+            onRouteAlert={() => setScreen({ name: 'routeSearch' })}
             ride={ride}
             onOpenRide={() => setScreen({ name: 'ride' })}
             onToggleRoute={(fav, route) => {

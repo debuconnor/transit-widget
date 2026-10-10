@@ -11,7 +11,14 @@ import {
 import { getBikeCounts } from '../api/bike';
 import { directionOf, getBusArrivals } from '../api/bus';
 import { isMockBike, isMockBus } from '../config';
-import { AlightStatus, BusArrival, Favorite, FavoriteKind } from '../types';
+import {
+  AlightStatus,
+  BusArrival,
+  Favorite,
+  FavoriteKind,
+  NearbyStop,
+} from '../types';
+import NearbyCard from './NearbyCard';
 
 interface Props {
   favorites: Favorite[];
@@ -19,6 +26,10 @@ interface Props {
   onRemove: (fav: Favorite) => void;
   onToggleRoute: (fav: Favorite, route: string) => void;
   onAlight: (fav: Favorite, arrival: BusArrival) => void;
+  onNearbyAlight: (stop: NearbyStop, arrival: BusArrival) => void;
+  onAddNearby: (stop: NearbyStop) => void;
+  /** Opens the bus number first alight flow. */
+  onRouteAlert: () => void;
   /** Ride being followed in the background, shown as a banner. */
   ride: AlightStatus | null;
   onOpenRide: () => void;
@@ -44,10 +55,14 @@ export default function HomeScreen({
   onRemove,
   onToggleRoute,
   onAlight,
+  onNearbyAlight,
+  onAddNearby,
+  onRouteAlert,
   ride,
   onOpenRide,
 }: Props) {
   const [live, setLive] = useState<Live>({ bus: {}, bike: new Map() });
+  const [nearbyKey, setNearbyKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -162,7 +177,25 @@ export default function HomeScreen({
         keyExtractor={f => `${f.kind}:${f.id}`}
         renderItem={renderItem}
         refreshControl={
-          <RefreshControl refreshing={loading} onRefresh={refresh} />
+          <RefreshControl
+            refreshing={loading}
+            onRefresh={() => {
+              setNearbyKey(k => k + 1);
+              refresh();
+            }}
+          />
+        }
+        ListHeaderComponent={
+          <NearbyCard
+            refreshKey={nearbyKey}
+            formatMinutes={formatMinutes}
+            isUrgent={isUrgent}
+            onAlight={onNearbyAlight}
+            onFavorite={onAddNearby}
+            isFavorite={stop =>
+              favorites.some(f => f.kind === 'bus' && f.id === stop.arsId)
+            }
+          />
         }
         ListEmptyComponent={
           <Text style={styles.empty}>
@@ -177,12 +210,21 @@ export default function HomeScreen({
           </Text>
         }
       />
+      <Pressable style={styles.wide} onPress={onRouteAlert}>
+        <Text style={styles.buttonText}>🔔 버스 번호로 하차 알림</Text>
+      </Pressable>
       <View style={styles.actions}>
-        <Pressable style={styles.button} onPress={() => onAdd('bus')}>
-          <Text style={styles.buttonText}>+ 버스 정류장</Text>
+        <Pressable
+          style={[styles.button, styles.secondary]}
+          onPress={() => onAdd('bus')}
+        >
+          <Text style={styles.secondaryText}>+ 버스 정류장</Text>
         </Pressable>
-        <Pressable style={styles.button} onPress={() => onAdd('bike')}>
-          <Text style={styles.buttonText}>+ 따릉이 대여소</Text>
+        <Pressable
+          style={[styles.button, styles.secondary]}
+          onPress={() => onAdd('bike')}
+        >
+          <Text style={styles.secondaryText}>+ 따릉이 대여소</Text>
         </Pressable>
       </View>
     </View>
@@ -249,4 +291,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   buttonText: { color: 'white', fontWeight: '600' },
+  wide: {
+    marginTop: 8,
+    padding: 14,
+    borderRadius: 8,
+    backgroundColor: '#1e6be6',
+    alignItems: 'center',
+  },
+  secondary: {
+    backgroundColor: 'white',
+    borderWidth: 1.5,
+    borderColor: '#1e6be6',
+    padding: 11,
+  },
+  secondaryText: { color: '#1e6be6', fontWeight: '600' },
 });

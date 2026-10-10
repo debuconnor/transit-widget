@@ -17,6 +17,22 @@ export interface BusStop {
   name: string;
 }
 
+/** A bus stop found around the user's position. */
+export interface NearbyStop extends BusStop {
+  /** Metres from the user. */
+  dist: number;
+}
+
+/** A bus route found by its number. */
+export interface BusRoute {
+  busRouteId: string;
+  name: string;
+  /** "간선", "지선", ... or "" when unknown. */
+  type: string;
+  start: string;
+  end: string;
+}
+
 export interface BusArrival {
   route: string;
   /** Minutes until the next bus, or null when the API gives no ETA (e.g. "운행종료"). */
@@ -62,6 +78,26 @@ export interface TripPlan {
   voice: boolean;
 }
 
+/** How the user last set up an alert; the next one starts from these. */
+export type AlertPrefs = Pick<
+  TripPlan,
+  'alertBefore' | 'alsoOneBefore' | 'vibrate' | 'voice'
+>;
+
+/** A ride started before, offered again from the bus number screen. */
+export interface RecentRide {
+  routeName: string;
+  busRouteId: string;
+  /** RouteDirection name, e.g. "서울역". */
+  direction: string;
+  from: string;
+  to: string;
+  /** arsId of the stop got off at, to pick it again. */
+  toArsId: string;
+  /** ISO date. */
+  at: string;
+}
+
 export interface BikeStation {
   stationId: string;
   name: string;
@@ -72,6 +108,9 @@ export interface BikeStation {
 export interface WidgetConfig {
   favorites: Favorite[];
   keys: { seoulBus: string; seoulBike: string };
+  /** App only; widgets ignore these. */
+  recent?: RecentRide[];
+  prefs?: AlertPrefs;
 }
 
 /** Where a ride being followed in the background is at. */
