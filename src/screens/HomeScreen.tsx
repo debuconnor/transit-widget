@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  FlatList,
-  Platform,
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -11,18 +10,17 @@ import {
 import { getBikeCounts } from '../api/bike';
 import { directionOf, getBusArrivals } from '../api/bus';
 import { isMockBike, isMockBus } from '../config';
-import {
-  AlightStatus,
-  BusArrival,
-  Favorite,
-  FavoriteKind,
-  NearbyStop,
-} from '../types';
+import { AlightStatus, BusArrival, Favorite, NearbyStop } from '../types';
+import { C } from '../ui/colors';
+import { Check, FloatingAction, TonalIconButton } from '../ui/Controls';
+import Icon from '../ui/Icon';
+import { Leading, Row, Section } from '../ui/List';
+import { IOS } from '../ui/platform';
+import Minutes from './Minutes';
 import NearbyCard from './NearbyCard';
 
 interface Props {
   favorites: Favorite[];
-  onAdd: (kind: FavoriteKind) => void;
   onRemove: (fav: Favorite) => void;
   onToggleRoute: (fav: Favorite, route: string) => void;
   onAlight: (fav: Favorite, arrival: BusArrival) => void;
@@ -37,21 +35,10 @@ interface Props {
 
 type Live = { bus: Record<string, BusArrival[]>; bike: Map<string, number> };
 
-const formatMinutes = (a: BusArrival) =>
-  a.minutes === null
-    ? a.message
-    : a.minutes === 0
-    ? '곧 도착'
-    : `${a.minutes}분`;
-
-// Same rule as the widgets: "곧 도착" and under 5 minutes are shown in red.
-const isUrgent = (a: BusArrival) => a.minutes !== null && a.minutes < 5;
-
 const NO_ROUTE_HINT = '알려주길 원하는 버스를 선택해보세요.';
 
 export default function HomeScreen({
   favorites,
-  onAdd,
   onRemove,
   onToggleRoute,
   onAlight,
@@ -90,92 +77,83 @@ export default function HomeScreen({
     refresh();
   }, [refresh]);
 
-  const renderItem = ({ item }: { item: Favorite }) => (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <Text style={styles.cardTitle}>
-          {item.kind === 'bus' ? '🚌' : '🚲'} {item.name}
-        </Text>
-        <Pressable onPress={() => onRemove(item)} hitSlop={8}>
-          <Text style={styles.remove}>삭제</Text>
-        </Pressable>
-      </View>
-      {item.kind === 'bus' ? (
-        <>
-          {directionOf(live.bus[item.id] ?? []) && (
-            <Text style={styles.direction}>
-              → {directionOf(live.bus[item.id] ?? [])} 방면
-            </Text>
-          )}
-          {!item.routes?.length && (
-            <Text style={styles.hint}>{NO_ROUTE_HINT}</Text>
-          )}
-          {(live.bus[item.id] ?? []).map(a => {
-            const checked = item.routes?.includes(a.route) ?? false;
-            return (
-              <Pressable
-                key={a.route}
-                style={styles.routeRow}
-                onPress={() => onToggleRoute(item, a.route)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked }}
-              >
-                <Text style={[styles.check, checked && styles.checked]}>
-                  {checked ? '✓' : ''}
-                </Text>
-                <Text style={styles.line}>{a.route} · </Text>
-                <Text style={[styles.line, isUrgent(a) && styles.urgent]}>
-                  {formatMinutes(a)}
-                </Text>
-                <Pressable
-                  style={styles.alight}
-                  onPress={() => onAlight(item, a)}
-                  hitSlop={6}
-                >
-                  <Text style={styles.alightText}>🔔 하차 알림</Text>
-                </Pressable>
-              </Pressable>
-            );
-          })}
-        </>
+  const remove = (item: Favorite) => (
+    <Pressable
+      onPress={() => onRemove(item)}
+      hitSlop={8}
+      accessibilityLabel={`${item.name} 삭제`}
+    >
+      {IOS ? (
+        <Text style={styles.remove}>삭제</Text>
       ) : (
-        <Text style={styles.line}>
-          대여 가능 {live.bike.get(item.id) ?? '-'}대
-        </Text>
+        <Icon name="delete" size={22} color={C.textSecondary} />
       )}
-    </View>
+    </Pressable>
+  );
+
+  const renderBus = (item: Favorite) => {
+    const arrivals = live.bus[item.id] ?? [];
+    const direction = directionOf(arrivals);
+    const note = [direction && `→ ${direction} 방면`]
+      .concat(item.routes?.length ? [] : [NO_ROUTE_HINT])
+      .filter(Boolean)
+      .join('\n');
+    return (
+      <Section key={`bus:${item.id}`} title={item.name} action={remove(item)}>
+        {note !== '' && (
+          <Row title={note} titleStyle={styles.note} style={styles.noteRow} />
+        )}
+        {arrivals.map(a => {
+          const checked = item.routes?.includes(a.route) ?? false;
+          return (
+            <Row
+              key={a.route}
+              onPress={() => onToggleRoute(item, a.route)}
+              leading={<Check checked={checked} />}
+              title={a.route}
+              titleStyle={styles.route}
+              trailing={
+                <>
+                  <Minutes arrival={a} />
+                  <TonalIconButton
+                    icon="notifications"
+                    label={`${a.route} 하차 알림`}
+                    onPress={() => onAlight(item, a)}
+                  />
+                </>
+              }
+            />
+          );
+        })}
+      </Section>
+    );
+  };
+
+  const renderBike = (item: Favorite) => (
+    <Section key={`bike:${item.id}`} title={item.name} action={remove(item)}>
+      <Row
+        leading={
+          <Leading color={C.container2}>
+            <Icon
+              name="pedalBike"
+              size={IOS ? 20 : 22}
+              color={C.onContainer2}
+            />
+          </Leading>
+        }
+        title="대여 가능"
+        trailing={
+          <Text style={styles.count}>{live.bike.get(item.id) ?? '-'}대</Text>
+        }
+      />
+    </Section>
   );
 
   return (
     <View style={styles.container}>
-      {ride && !ride.ended && (
-        <Pressable style={styles.ride} onPress={onOpenRide}>
-          <Text style={styles.rideTitle}>
-            🚌 {ride.plan.routeName}번 ·{' '}
-            {ride.plan.stops[ride.plan.stops.length - 1].name}까지{' '}
-            {ride.plan.stops.length - 1 - ride.passed}정거장 ›
-          </Text>
-          <Text style={styles.rideSub}>
-            다음 정류장{' '}
-            {
-              ride.plan.stops[
-                Math.min(ride.passed + 1, ride.plan.stops.length - 1)
-              ].name
-            }{' '}
-            · 눌러서 보기
-          </Text>
-        </Pressable>
-      )}
-      {(isMockBus() || isMockBike()) && (
-        <Text style={styles.banner}>
-          API 키가 없어 샘플 데이터를 보여주는 중이에요.
-        </Text>
-      )}
-      {error && <Text style={styles.error}>불러오기 실패: {error}</Text>}
-      <FlatList
-        data={favorites}
-        keyExtractor={f => `${f.kind}:${f.id}`}
-        renderItem={renderItem}
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
             refreshing={loading}
@@ -185,124 +163,97 @@ export default function HomeScreen({
             }}
           />
         }
-        ListHeaderComponent={
-          <NearbyCard
-            refreshKey={nearbyKey}
-            formatMinutes={formatMinutes}
-            isUrgent={isUrgent}
-            onAlight={onNearbyAlight}
-            onFavorite={onAddNearby}
-            isFavorite={stop =>
-              favorites.some(f => f.kind === 'bus' && f.id === stop.arsId)
-            }
-          />
-        }
-        ListEmptyComponent={
+      >
+        {ride && !ride.ended && (
+          <Section>
+            <Row
+              onPress={onOpenRide}
+              leading={
+                <Leading color={C.container}>
+                  <Icon
+                    name="directionsBusFill"
+                    size={IOS ? 20 : 22}
+                    color={C.onContainer}
+                  />
+                </Leading>
+              }
+              title={`${ride.plan.routeName}번 · ${
+                ride.plan.stops[ride.plan.stops.length - 1].name
+              }까지 ${ride.plan.stops.length - 1 - ride.passed}정거장`}
+              titleStyle={styles.route}
+              subtitle={`다음 정류장 ${
+                ride.plan.stops[
+                  Math.min(ride.passed + 1, ride.plan.stops.length - 1)
+                ].name
+              }`}
+              trailing={
+                <Icon name="chevronRight" size={22} color={C.textSecondary} />
+              }
+            />
+          </Section>
+        )}
+        {(isMockBus() || isMockBike()) && (
+          <Text style={styles.banner}>
+            API 키가 없어 샘플 데이터를 보여주는 중이에요.
+          </Text>
+        )}
+        {error && <Text style={styles.error}>불러오기 실패: {error}</Text>}
+        <NearbyCard
+          refreshKey={nearbyKey}
+          onAlight={onNearbyAlight}
+          onFavorite={onAddNearby}
+          isFavorite={stop =>
+            favorites.some(f => f.kind === 'bus' && f.id === stop.arsId)
+          }
+        />
+        {favorites.map(f => (f.kind === 'bus' ? renderBus(f) : renderBike(f)))}
+        {favorites.length === 0 && (
           <Text style={styles.empty}>
-            자주 가는 정류장이나 대여소를 추가해 보세요.
+            위 + 버튼으로 자주 가는 정류장이나 대여소를 추가해 보세요.
           </Text>
-        }
-        ListFooterComponent={
-          <Text style={styles.guide}>
-            {Platform.OS === 'ios'
-              ? '홈 화면을 길게 눌러 + 버튼 → "대중교통 알리미" 위젯을 추가하세요.'
-              : '홈 화면을 길게 눌러 위젯 → "대중교통 알리미"를 추가하세요.'}
-          </Text>
-        }
+        )}
+        <Text style={styles.guide}>
+          {IOS
+            ? '홈 화면을 길게 눌러 + 버튼 → "대중교통 알리미" 위젯을 추가하세요.'
+            : '홈 화면을 길게 눌러 위젯 → "대중교통 알리미"를 추가하세요.'}
+        </Text>
+      </ScrollView>
+      <FloatingAction
+        label="버스 번호로 하차 알림"
+        shortLabel="하차 알림"
+        icon={IOS ? 'notificationsFill' : 'notifications'}
+        onPress={onRouteAlert}
       />
-      <Pressable style={styles.wide} onPress={onRouteAlert}>
-        <Text style={styles.buttonText}>🔔 버스 번호로 하차 알림</Text>
-      </Pressable>
-      <View style={styles.actions}>
-        <Pressable
-          style={[styles.button, styles.secondary]}
-          onPress={() => onAdd('bus')}
-        >
-          <Text style={styles.secondaryText}>+ 버스 정류장</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.button, styles.secondary]}
-          onPress={() => onAdd('bike')}
-        >
-          <Text style={styles.secondaryText}>+ 따릉이 대여소</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  banner: { backgroundColor: '#fff4d6', padding: 8, marginBottom: 8 },
-  error: { color: '#c62828', marginBottom: 8 },
-  card: {
-    padding: 12,
-    marginBottom: 8,
-    borderRadius: 8,
-    backgroundColor: '#f2f4f7',
+  container: { flex: 1 },
+  // Room for the floating action.
+  content: { paddingBottom: 120 },
+  banner: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    fontSize: 13,
+    color: C.textSecondary,
   },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between' },
-  cardTitle: { fontSize: 16, fontWeight: '600', marginBottom: 4 },
-  remove: { color: '#c62828' },
-  line: { fontSize: 14, paddingVertical: 2 },
-  urgent: { color: '#e53935', fontWeight: '600' },
-  direction: { fontSize: 13, color: '#666', marginBottom: 2 },
-  hint: { fontSize: 13, color: '#1e6be6', paddingVertical: 2 },
-  routeRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
-  alight: {
-    marginLeft: 'auto',
-    borderWidth: 1,
-    borderColor: '#1e6be6',
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  alightText: { color: '#1e6be6', fontSize: 12 },
-  ride: {
-    backgroundColor: '#1e6be6',
-    borderRadius: 8,
-    padding: 12,
-    marginBottom: 8,
-  },
-  rideTitle: { color: 'white', fontWeight: '700', fontSize: 15 },
-  rideSub: { color: 'white', opacity: 0.9, fontSize: 12, marginTop: 2 },
-  check: {
-    width: 20,
-    height: 20,
-    marginRight: 8,
-    borderWidth: 1.5,
-    borderColor: '#9aa3ae',
-    borderRadius: 4,
+  error: { marginHorizontal: 16, marginTop: 12, color: C.danger },
+  remove: { color: C.danger, fontSize: 15 },
+  noteRow: { minHeight: 0, paddingBottom: 0 },
+  note: { fontSize: 13, color: C.textSecondary },
+  route: { fontWeight: IOS ? '600' : '500' },
+  count: { fontSize: IOS ? 17 : 16, fontWeight: '600', color: C.text },
+  empty: {
     textAlign: 'center',
-    lineHeight: 17,
-    color: 'white',
-    fontWeight: '700',
-    overflow: 'hidden',
+    marginTop: 32,
+    marginHorizontal: 32,
+    color: C.textSecondary,
   },
-  checked: { backgroundColor: '#1e6be6', borderColor: '#1e6be6' },
-  empty: { textAlign: 'center', marginTop: 32, color: '#666' },
-  guide: { marginTop: 16, color: '#666', fontSize: 13 },
-  actions: { flexDirection: 'row', gap: 8, paddingTop: 8 },
-  button: {
-    flex: 1,
-    padding: 14,
-    borderRadius: 8,
-    backgroundColor: '#1e6be6',
-    alignItems: 'center',
+  guide: {
+    marginTop: 20,
+    marginHorizontal: IOS ? 36 : 16,
+    color: C.textSecondary,
+    fontSize: 13,
   },
-  buttonText: { color: 'white', fontWeight: '600' },
-  wide: {
-    marginTop: 8,
-    padding: 14,
-    borderRadius: 8,
-    backgroundColor: '#1e6be6',
-    alignItems: 'center',
-  },
-  secondary: {
-    backgroundColor: 'white',
-    borderWidth: 1.5,
-    borderColor: '#1e6be6',
-    padding: 11,
-  },
-  secondaryText: { color: '#1e6be6', fontWeight: '600' },
 });

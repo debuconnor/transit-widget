@@ -1,24 +1,29 @@
-import React, { useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React, { useLayoutEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
-  Pressable,
+  ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { searchBikeStations } from '../api/bike';
 import { directionOf, getBusArrivals, searchBusStops } from '../api/bus';
 import { BusArrival, Favorite, FavoriteKind } from '../types';
+import { C } from '../ui/colors';
+import { PrimaryButton, SearchBar } from '../ui/Controls';
+import Icon from '../ui/Icon';
+import { Row, Section } from '../ui/List';
+import { IOS } from '../ui/platform';
 
 interface Props {
   kind: FavoriteKind;
   onPick: (fav: Favorite) => void;
-  onCancel: () => void;
 }
 
-export default function SearchScreen({ kind, onPick, onCancel }: Props) {
+export default function SearchScreen({ kind, onPick }: Props) {
+  const navigation = useNavigation<NativeStackNavigationProp<{}>>();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Favorite[]>([]);
   const [loading, setLoading] = useState(false);
@@ -46,8 +51,9 @@ export default function SearchScreen({ kind, onPick, onCancel }: Props) {
     }
   };
 
-  const search = async () => {
-    if (!query.trim()) {
+  const search = async (text = query) => {
+    const q = text.trim();
+    if (!q) {
       return;
     }
     setLoading(true);
@@ -55,12 +61,12 @@ export default function SearchScreen({ kind, onPick, onCancel }: Props) {
     try {
       const found: Favorite[] =
         kind === 'bus'
-          ? (await searchBusStops(query.trim())).map(s => ({
+          ? (await searchBusStops(q)).map(s => ({
               kind,
               id: s.arsId,
               name: `${s.name} (${s.arsId})`,
             }))
-          : (await searchBikeStations(query.trim())).map(s => ({
+          : (await searchBikeStations(q)).map(s => ({
               kind,
               id: s.stationId,
               name: s.name,
@@ -73,55 +79,80 @@ export default function SearchScreen({ kind, onPick, onCancel }: Props) {
     }
   };
 
+  const placeholder =
+    kind === 'bus' ? '정류장 이름 (예: 강남역)' : '대여소 이름 (예: 망원역)';
+
+  // iOS: the navigation bar's search field.
+  useLayoutEffect(() => {
+    if (IOS) {
+      navigation.setOptions({
+        headerSearchBarOptions: {
+          placeholder,
+          autoFocus: true,
+          hideWhenScrolling: false,
+          onChangeText: e => setQuery(e.nativeEvent.text),
+          onSearchButtonPress: e => search(e.nativeEvent.text),
+        },
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigation, kind]);
+
   return (
-    <View style={styles.container}>
-      <View style={styles.row}>
-        <TextInput
-          style={styles.input}
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.content}
+    >
+      {!IOS && (
+        <SearchBar
           value={query}
           onChangeText={setQuery}
-          onSubmitEditing={search}
-          placeholder={
-            kind === 'bus'
-              ? '정류장 이름 (예: 강남역)'
-              : '대여소 이름 (예: 망원역)'
-          }
-          returnKeyType="search"
+          onSubmitEditing={() => search()}
+          placeholder={placeholder}
           autoFocus
         />
-        <Pressable onPress={onCancel} style={styles.cancel}>
-          <Text>취소</Text>
-        </Pressable>
-      </View>
+      )}
       {loading && <ActivityIndicator style={styles.spinner} />}
       {error && <Text style={styles.error}>검색 실패: {error}</Text>}
-      <FlatList
-        data={results}
-        keyExtractor={f => f.id}
-        renderItem={({ item }) =>
-          kind === 'bike' ? (
-            <Pressable style={styles.item} onPress={() => onPick(item)}>
-              <Text>{item.name}</Text>
-            </Pressable>
-          ) : (
-            <View style={styles.item}>
-              <Pressable onPress={() => toggle(item)}>
-                <Text>
-                  {open === item.id ? '▾ ' : '▸ '}
-                  {item.name}
-                </Text>
-              </Pressable>
-              {open === item.id && (
-                <StopPreview
-                  arrivals={preview[item.id]}
-                  onAdd={() => onPick(item)}
-                />
-              )}
-            </View>
-          )
-        }
-      />
-    </View>
+      {results.length > 0 && (
+        <Section>
+          {results.flatMap(item =>
+            kind === 'bike'
+              ? [
+                  <Row
+                    key={item.id}
+                    onPress={() => onPick(item)}
+                    title={item.name}
+                  />,
+                ]
+              : [
+                  <Row
+                    key={item.id}
+                    onPress={() => toggle(item)}
+                    title={item.name}
+                    trailing={
+                      <View style={open === item.id && styles.chevronOpen}>
+                        <Icon
+                          name="chevronRight"
+                          size={22}
+                          color={C.textSecondary}
+                        />
+                      </View>
+                    }
+                  />,
+                  open === item.id && (
+                    <StopPreview
+                      key="preview"
+                      arrivals={preview[item.id]}
+                      onAdd={() => onPick(item)}
+                    />
+                  ),
+                ],
+          )}
+        </Section>
+      )}
+    </ScrollView>
   );
 }
 
@@ -158,42 +189,23 @@ function StopPreview({
           {routes.join(', ')}
         </Text>
       ))}
-      <Pressable style={styles.add} onPress={onAdd}>
-        <Text style={styles.addText}>이 정류장 추가</Text>
-      </Pressable>
+      <PrimaryButton
+        label="이 정류장 추가"
+        onPress={onAdd}
+        style={styles.add}
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  preview: { paddingTop: 8, paddingLeft: 16, gap: 2 },
-  previewSpinner: { marginTop: 8, alignSelf: 'flex-start' },
-  direction: { fontWeight: '600', color: '#1e6be6' },
-  muted: { color: '#666', fontSize: 13 },
-  add: {
-    marginTop: 6,
-    alignSelf: 'flex-start',
-    backgroundColor: '#1e6be6',
-    borderRadius: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-  },
-  addText: { color: 'white', fontWeight: '600' },
-  container: { flex: 1, padding: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  input: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    padding: 10,
-  },
-  cancel: { padding: 8 },
+  content: { paddingBottom: 40 },
+  preview: { paddingHorizontal: 16, paddingBottom: 14, gap: 2 },
+  previewSpinner: { marginBottom: 12 },
+  direction: { fontWeight: '600', color: C.accent },
+  muted: { color: C.textSecondary, fontSize: 13 },
+  add: { marginTop: 10 },
   spinner: { marginTop: 16 },
-  error: { color: '#c62828', marginTop: 8 },
-  item: {
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: '#ccc',
-  },
+  error: { color: C.danger, margin: 16 },
+  chevronOpen: { transform: [{ rotate: '90deg' }] },
 });

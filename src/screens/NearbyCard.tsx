@@ -1,20 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 import { directionOf, getBusArrivals, getNearbyStops } from '../api/bus';
 import { currentPosition } from '../location';
 import { BusArrival, NearbyStop } from '../types';
+import { C } from '../ui/colors';
+import { Chip, TextButton, TonalIconButton } from '../ui/Controls';
+import Icon from '../ui/Icon';
+import { Row, Section } from '../ui/List';
+import { IOS } from '../ui/platform';
+import Minutes from './Minutes';
 
 interface Props {
   /** Changes when the home screen is pulled to refresh. */
   refreshKey: number;
-  formatMinutes: (a: BusArrival) => string;
-  isUrgent: (a: BusArrival) => boolean;
   onAlight: (stop: NearbyStop, arrival: BusArrival) => void;
   onFavorite: (stop: NearbyStop) => void;
   isFavorite: (stop: NearbyStop) => boolean;
@@ -37,8 +35,6 @@ type State =
  */
 export default function NearbyCard({
   refreshKey,
-  formatMinutes,
-  isUrgent,
   onAlight,
   onFavorite,
   isFavorite,
@@ -87,129 +83,89 @@ export default function NearbyCard({
     };
   }, [stop]);
 
+  const message = (text: string, style = styles.muted) => (
+    <Row title={text} titleStyle={style} />
+  );
+
   return (
-    <View style={styles.card}>
-      <View style={styles.header}>
-        <Text style={styles.title}>📍 지금 가까운 정류장</Text>
-        <Pressable onPress={locate} hitSlop={8}>
-          <Text style={styles.link}>다시 찾기 ↻</Text>
-        </Pressable>
-      </View>
-      {state.kind === 'loading' && <ActivityIndicator style={styles.pad} />}
-      {state.kind === 'noLocation' && (
-        <Text style={styles.muted}>
-          위치를 허용하면 가까운 정류장 도착정보를 보여줘요.
-        </Text>
-      )}
-      {state.kind === 'none' && (
-        <Text style={styles.muted}>300m 안에 버스 정류장이 없어요.</Text>
-      )}
-      {state.kind === 'error' && (
-        <Text style={styles.error}>불러오기 실패: {state.message}</Text>
-      )}
-      {state.kind === 'ok' && stop && (
-        <>
-          <View style={styles.chips}>
+    <Section
+      title="지금 가까운 정류장"
+      action={
+        <TextButton
+          label="다시 찾기"
+          icon={IOS ? undefined : 'refresh'}
+          onPress={locate}
+        />
+      }
+      top={
+        state.kind === 'ok' && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chips}
+          >
             {state.stops.map((s, i) => (
-              <Pressable
+              <Chip
                 key={s.arsId}
-                style={[styles.chip, i === selected && styles.chipOn]}
+                label={`${s.name} · ${s.dist}m`}
+                selected={i === selected}
                 onPress={() => setSelected(i)}
-              >
-                <Text
-                  style={[styles.chipText, i === selected && styles.chipTextOn]}
-                  numberOfLines={1}
-                >
-                  {s.name} · {s.dist}m
-                </Text>
-              </Pressable>
+              />
             ))}
-          </View>
-          <Text style={styles.muted}>
-            {stop.arsId}
-            {arrivals && directionOf(arrivals)
+          </ScrollView>
+        )
+      }
+    >
+      {state.kind === 'loading' && <Row title={<ActivityIndicator />} />}
+      {state.kind === 'noLocation' &&
+        message('위치를 허용하면 가까운 정류장 도착정보를 보여줘요.')}
+      {state.kind === 'none' && message('300m 안에 버스 정류장이 없어요.')}
+      {state.kind === 'error' &&
+        message(`불러오기 실패: ${state.message}`, styles.error)}
+      {stop &&
+        message(
+          `${stop.arsId}${
+            arrivals && directionOf(arrivals)
               ? ` · → ${directionOf(arrivals)} 방면`
-              : ''}
-          </Text>
-          {!arrivals && <ActivityIndicator style={styles.pad} />}
-          {arrivals?.length === 0 && (
-            <Text style={styles.muted}>도착 정보가 없어요.</Text>
-          )}
-          {arrivals?.map(a => (
-            <View key={a.route} style={styles.row}>
-              <Text style={styles.line}>
-                <Text style={styles.bold}>{a.route}</Text> ·{' '}
-              </Text>
-              <Text style={[styles.line, isUrgent(a) && styles.urgent]}>
-                {formatMinutes(a)}
-              </Text>
-              <Pressable
-                style={styles.alight}
-                onPress={() => onAlight(stop, a)}
-                hitSlop={6}
-              >
-                <Text style={styles.alightText}>🔔 하차 알림</Text>
-              </Pressable>
-            </View>
-          ))}
-          {!isFavorite(stop) && (
-            <Pressable onPress={() => onFavorite(stop)} hitSlop={6}>
-              <Text style={styles.favorite}>☆ 즐겨찾기에 추가</Text>
-            </Pressable>
-          )}
-        </>
+              : ''
+          }`,
+        )}
+      {stop && !arrivals && <Row title={<ActivityIndicator />} />}
+      {stop && arrivals?.length === 0 && message('도착 정보가 없어요.')}
+      {stop &&
+        arrivals?.map(a => (
+          <Row
+            key={a.route}
+            title={a.route}
+            titleStyle={styles.route}
+            trailing={
+              <>
+                <Minutes arrival={a} />
+                <TonalIconButton
+                  icon="notifications"
+                  label={`${a.route} 하차 알림`}
+                  onPress={() => onAlight(stop, a)}
+                />
+              </>
+            }
+          />
+        ))}
+      {stop && !isFavorite(stop) && (
+        <Row
+          onPress={() => onFavorite(stop)}
+          leading={<Icon name="star" size={22} color={C.accent} />}
+          title="즐겨찾기에 추가"
+          titleStyle={styles.link}
+        />
       )}
-    </View>
+    </Section>
   );
 }
 
-const BLUE = '#1e6be6';
-
 const styles = StyleSheet.create({
-  card: {
-    padding: 12,
-    marginBottom: 8,
-    borderRadius: 8,
-    backgroundColor: '#eaf2ff',
-    borderWidth: 1.5,
-    borderColor: BLUE,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  title: { fontSize: 16, fontWeight: '600' },
-  link: { color: BLUE, fontSize: 12 },
-  muted: { fontSize: 12, color: '#666', marginBottom: 2 },
-  error: { color: '#c62828', fontSize: 13 },
-  pad: { marginVertical: 6 },
-  chips: { flexDirection: 'row', gap: 6, marginBottom: 6, flexWrap: 'wrap' },
-  chip: {
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#c9d6ee',
-    backgroundColor: 'white',
-    maxWidth: '100%',
-  },
-  chipOn: { backgroundColor: BLUE, borderColor: BLUE },
-  chipText: { fontSize: 12, color: '#334' },
-  chipTextOn: { color: 'white', fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
-  line: { fontSize: 14 },
-  bold: { fontWeight: '700' },
-  urgent: { color: '#e53935', fontWeight: '600' },
-  alight: {
-    marginLeft: 'auto',
-    borderWidth: 1,
-    borderColor: BLUE,
-    borderRadius: 12,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  alightText: { color: BLUE, fontSize: 12 },
-  favorite: { color: BLUE, fontSize: 12, marginTop: 6 },
+  chips: { gap: 8, paddingHorizontal: 16, paddingBottom: 12 },
+  muted: { fontSize: 13, color: C.textSecondary },
+  error: { fontSize: 13, color: C.danger },
+  route: { fontWeight: IOS ? '600' : '500' },
+  link: { color: C.accent },
 });

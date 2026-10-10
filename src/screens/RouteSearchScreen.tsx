@@ -1,26 +1,28 @@
-import React, { useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import React, { useLayoutEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  FlatList,
   Linking,
-  Pressable,
+  ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { getRoute, nearestStop, Route, searchRoutes } from '../api/route';
 import { currentPosition, Position } from '../location';
 import { BusRoute, RecentRide } from '../types';
+import { C } from '../ui/colors';
+import { Chip, FloatingAction, SearchBar, Tag } from '../ui/Controls';
+import Icon from '../ui/Icon';
+import { Leading, Row, Section } from '../ui/List';
+import { IOS } from '../ui/platform';
 
 interface Props {
   recent: RecentRide[];
   onPick: (route: BusRoute, direction: string, near: Position | null) => void;
   onPickRecent: (ride: RecentRide) => void;
-  onCancel: () => void;
 }
-
-const BLUE = '#1e6be6';
 
 // Web pages open the map app instead when it is installed (universal / app
 // links), and still work when it is not.
@@ -45,16 +47,16 @@ export default function RouteSearchScreen({
   recent,
   onPick,
   onPickRecent,
-  onCancel,
 }: Props) {
+  const navigation = useNavigation<NativeStackNavigationProp<{}>>();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<BusRoute[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<Picked | null>(null);
 
-  const search = async () => {
-    const q = query.trim();
+  const search = async (text = query) => {
+    const q = text.trim();
     if (!q) {
       return;
     }
@@ -101,145 +103,175 @@ export default function RouteSearchScreen({
     }
   };
 
-  const renderRoute = ({ item }: { item: BusRoute }) => {
+  // iOS: the navigation bar's search field (in the bottom toolbar on iOS 26).
+  useLayoutEffect(() => {
+    if (IOS) {
+      navigation.setOptions({
+        headerSearchBarOptions: {
+          placeholder: '버스 번호',
+          placement: 'integrated',
+          autoCapitalize: 'characters',
+          hideWhenScrolling: false,
+          onChangeText: e => setQuery(e.nativeEvent.text),
+          onSearchButtonPress: e => search(e.nativeEvent.text),
+          onCancelButtonPress: () => {
+            setQuery('');
+            setResults(null);
+            setPicked(null);
+          },
+        },
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigation]);
+
+  const renderRoute = (item: BusRoute) => {
     const open = picked?.route.busRouteId === item.busRouteId;
     const names = picked?.detail
       ? [...new Set(picked.detail.directions.map(d => d.name))]
       : [];
-    return (
-      <Pressable
-        style={[styles.result, open && styles.resultOpen]}
+    return [
+      <Row
+        key={item.busRouteId}
         onPress={() => !open && pick(item)}
-      >
-        <Text style={styles.routeName}>
-          {item.name} <Text style={styles.type}>{item.type}</Text>
-        </Text>
-        <Text style={styles.muted}>
-          {item.start} ↔ {item.end}
-        </Text>
-        {open && !picked.detail && !picked.error && (
-          <ActivityIndicator style={styles.small} />
-        )}
-        {open && picked.error && (
-          <Text style={styles.error}>노선을 못 불러왔어요: {picked.error}</Text>
-        )}
-        {open && picked.detail && (
-          <>
-            <View style={styles.dirs}>
-              {names.map(name => (
-                <Pressable
-                  key={name}
-                  style={[
-                    styles.dir,
-                    picked.direction === name && styles.dirOn,
-                  ]}
-                  onPress={() => setPicked({ ...picked, direction: name })}
-                >
-                  <Text
-                    style={[
-                      styles.dirText,
-                      picked.direction === name && styles.dirTextOn,
-                    ]}
-                  >
-                    {name} 방면
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            <Text style={styles.muted}>
-              {picked.closest
-                ? `📍 가까운 정류장 ${picked.closest.name} · ${Math.round(
-                    picked.closest.dist,
-                  )}m 기준 추천`
-                : '📍 위치를 몰라서 첫 정류장부터 보여줘요'}
+        title={
+          <Text style={styles.routeName}>
+            {item.name} <Text style={styles.type}>{item.type}</Text>
+          </Text>
+        }
+        subtitle={`${item.start} ↔ ${item.end}`}
+        trailing={
+          open ? undefined : (
+            <Icon name="chevronRight" size={22} color={C.textSecondary} />
+          )
+        }
+      />,
+      open && (
+        <View key="open" style={styles.picked}>
+          {!picked.detail && !picked.error && <ActivityIndicator />}
+          {picked.error && (
+            <Text style={styles.error}>
+              노선을 못 불러왔어요: {picked.error}
             </Text>
-          </>
-        )}
-      </Pressable>
-    );
+          )}
+          {picked.detail && (
+            <>
+              <View style={styles.dirs}>
+                {names.map(name => (
+                  <Chip
+                    key={name}
+                    label={`${name} 방면`}
+                    selected={picked.direction === name}
+                    onPress={() => setPicked({ ...picked, direction: name })}
+                  />
+                ))}
+              </View>
+              <Text style={styles.muted}>
+                {picked.closest
+                  ? `가까운 정류장 ${picked.closest.name} · ${Math.round(
+                      picked.closest.dist,
+                    )}m 기준 추천`
+                  : '위치를 몰라서 첫 정류장부터 보여줘요'}
+              </Text>
+            </>
+          )}
+        </View>
+      ),
+    ];
   };
 
   return (
     <View style={styles.container}>
-      <Pressable onPress={onCancel} hitSlop={8}>
-        <Text style={styles.back}>‹ 뒤로</Text>
-      </Pressable>
-      <Text style={styles.title}>몇 번 버스 타요?</Text>
-      <Text style={styles.muted}>서울 시내버스 번호</Text>
-      <View style={styles.row}>
-        <TextInput
-          style={styles.input}
-          value={query}
-          onChangeText={setQuery}
-          onSubmitEditing={search}
-          placeholder="버스 번호 입력"
-          returnKeyType="search"
-          autoCorrect={false}
-          autoCapitalize="characters"
-        />
-        <Pressable style={styles.searchButton} onPress={search}>
-          <Text style={styles.buttonText}>찾기</Text>
-        </Pressable>
-      </View>
-      {loading && <ActivityIndicator style={styles.small} />}
-      {error && <Text style={styles.error}>검색 실패: {error}</Text>}
-      {results ? (
-        <FlatList
-          data={results}
-          keyExtractor={r => r.busRouteId}
-          renderItem={renderRoute}
-          ListEmptyComponent={
-            <Text style={styles.empty}>그 번호의 버스가 없어요.</Text>
-          }
-        />
-      ) : (
-        <FlatList
-          data={recent}
-          keyExtractor={r => `${r.busRouteId}:${r.toArsId}`}
-          ListHeaderComponent={
-            <>
-              <View style={styles.maps}>
-                <Text style={styles.bold}>몇 번 탈지 모르겠어요?</Text>
-                <Text style={styles.mapsText}>
-                  이 앱은 길찾기가 없어요. 지도앱에서 번호 확인하고 돌아오세요.
-                </Text>
-                <View style={styles.mapButtons}>
-                  {MAPS.map(m => (
-                    <Pressable
-                      key={m.name}
-                      style={styles.ghost}
-                      onPress={() => Linking.openURL(m.url)}
-                    >
-                      <Text style={styles.ghostText}>{m.name} 열기</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </View>
-              {recent.length > 0 && (
-                <Text style={styles.section}>최근 탄 버스</Text>
-              )}
-            </>
-          }
-          renderItem={({ item }) => (
-            <Pressable style={styles.result} onPress={() => onPickRecent(item)}>
-              <Text style={styles.routeName}>
-                {item.routeName}{' '}
-                <Text style={styles.badge}> {item.direction} 방면 </Text>
-              </Text>
-              <Text style={styles.muted}>
-                {item.from} → {item.to} · {shortDate(item.at)}
-              </Text>
-            </Pressable>
-          )}
-        />
-      )}
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content}
+      >
+        {IOS ? (
+          <Text style={styles.subtitle}>서울 시내버스 번호</Text>
+        ) : (
+          <SearchBar
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={() => search()}
+            placeholder="버스 번호 (서울 시내버스)"
+            autoCorrect={false}
+            autoCapitalize="characters"
+          />
+        )}
+        {loading && <ActivityIndicator style={styles.small} />}
+        {error && <Text style={styles.error}>검색 실패: {error}</Text>}
+        {results ? (
+          <Section title="검색 결과">
+            {results.length === 0 ? (
+              <Row title="그 번호의 버스가 없어요." titleStyle={styles.muted} />
+            ) : (
+              results.flatMap(renderRoute)
+            )}
+          </Section>
+        ) : (
+          <>
+            {recent.length > 0 && (
+              <Section title="최근 탄 버스">
+                {recent.map(item => (
+                  <Row
+                    key={`${item.busRouteId}:${item.toArsId}`}
+                    onPress={() => onPickRecent(item)}
+                    leading={
+                      IOS ? undefined : (
+                        <Leading color={C.container}>
+                          <Icon name="history" color={C.onContainer} />
+                        </Leading>
+                      )
+                    }
+                    title={
+                      <View style={styles.recentTitle}>
+                        <Text style={styles.routeName}>{item.routeName}</Text>
+                        <Tag text={`${item.direction} 방면`} color={C.accent} />
+                      </View>
+                    }
+                    subtitle={`${item.from} → ${item.to} · ${shortDate(
+                      item.at,
+                    )}`}
+                    trailing={
+                      IOS ? (
+                        <Icon
+                          name="chevronRight"
+                          size={22}
+                          color={C.textSecondary}
+                        />
+                      ) : undefined
+                    }
+                  />
+                ))}
+              </Section>
+            )}
+            <Section
+              title="몇 번 탈지 모르겠어요?"
+              footer="이 앱은 길찾기가 없어요. 지도앱에서 번호를 확인하고 돌아오세요."
+            >
+              {MAPS.map(m => (
+                <Row
+                  key={m.name}
+                  onPress={() => Linking.openURL(m.url)}
+                  title={`${m.name}에서 찾기`}
+                  titleStyle={styles.link}
+                  trailing={
+                    <Icon name="openInNew" size={20} color={C.accent} />
+                  }
+                />
+              ))}
+            </Section>
+          </>
+        )}
+      </ScrollView>
       {picked?.detail && (
-        <Pressable
-          style={styles.button}
+        <FloatingAction
+          label="다음 · 내릴 곳 고르기"
+          shortLabel="내릴 곳 고르기"
+          icon="chevronRight"
           onPress={() => onPick(picked.route, picked.direction, picked.near)}
-        >
-          <Text style={styles.buttonText}>다음 · 내릴 곳 고르기</Text>
-        </Pressable>
+        />
       )}
     </View>
   );
@@ -261,88 +293,24 @@ function shortDate(iso: string) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  back: { color: BLUE, fontSize: 15, marginBottom: 8 },
-  title: { fontSize: 18, fontWeight: '700' },
-  muted: { fontSize: 12, color: '#777', marginTop: 2 },
-  bold: { fontWeight: '700' },
-  row: { flexDirection: 'row', gap: 8, marginVertical: 12 },
-  input: {
-    flex: 1,
-    borderWidth: 1.5,
-    borderColor: BLUE,
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
+  container: { flex: 1 },
+  content: { paddingBottom: 120 },
+  subtitle: {
+    fontSize: 15,
+    color: C.textSecondary,
+    paddingHorizontal: 20,
   },
-  searchButton: {
-    backgroundColor: BLUE,
-    borderRadius: 8,
-    paddingHorizontal: 16,
-    justifyContent: 'center',
+  muted: { fontSize: 13, color: C.textSecondary },
+  small: { marginVertical: 12 },
+  error: { color: C.danger, marginHorizontal: 16, marginVertical: 8 },
+  routeName: {
+    fontSize: IOS ? 17 : 16,
+    fontWeight: IOS ? '600' : '500',
+    color: C.text,
   },
-  small: { marginVertical: 8 },
-  error: { color: '#c62828', marginVertical: 4 },
-  empty: { textAlign: 'center', marginTop: 24, color: '#666' },
-  result: {
-    paddingVertical: 10,
-    paddingHorizontal: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-  },
-  resultOpen: {
-    backgroundColor: '#eaf2ff',
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    borderBottomWidth: 0,
-  },
-  routeName: { fontSize: 16, fontWeight: '700' },
-  type: { fontSize: 12, color: BLUE, fontWeight: '400' },
-  badge: {
-    fontSize: 11,
-    color: 'white',
-    backgroundColor: BLUE,
-    fontWeight: '400',
-  },
-  dirs: { flexDirection: 'row', gap: 6, marginTop: 8, marginBottom: 4 },
-  dir: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 7,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#c9d6ee',
-    backgroundColor: 'white',
-  },
-  dirOn: { backgroundColor: BLUE, borderColor: BLUE },
-  dirText: { fontSize: 13 },
-  dirTextOn: { color: 'white', fontWeight: '600' },
-  maps: {
-    backgroundColor: '#fff8e8',
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 12,
-  },
-  mapsText: { fontSize: 12, color: '#666', marginVertical: 6 },
-  mapButtons: { flexDirection: 'row', gap: 8 },
-  ghost: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: BLUE,
-    backgroundColor: 'white',
-  },
-  ghostText: { color: BLUE, fontWeight: '600', fontSize: 13 },
-  section: { fontSize: 12, color: '#888', marginBottom: 2 },
-  button: {
-    padding: 14,
-    borderRadius: 8,
-    backgroundColor: BLUE,
-    alignItems: 'center',
-    marginTop: 8,
-  },
-  buttonText: { color: 'white', fontWeight: '600' },
+  type: { fontSize: 13, color: C.accent, fontWeight: '400' },
+  recentTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  picked: { paddingHorizontal: 16, paddingBottom: 14, gap: 8 },
+  dirs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  link: { color: C.accent },
 });

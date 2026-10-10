@@ -1,14 +1,15 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AlightStatus } from '../types';
+import { C } from '../ui/colors';
+import { Tag } from '../ui/Controls';
+import { Row, Section } from '../ui/List';
+import { IOS } from '../ui/platform';
 
 interface Props {
   status: AlightStatus;
-  onBack: () => void;
   onStop: () => void;
 }
-
-const BLUE = '#1e6be6';
 
 const ENDED: Record<NonNullable<AlightStatus['ended']>, string> = {
   arrived: '도착했어요. 알림을 마쳤어요.',
@@ -17,7 +18,7 @@ const ENDED: Record<NonNullable<AlightStatus['ended']>, string> = {
 };
 
 /** Where the ride is at, reached from the home banner or the notification. */
-export default function AlightRideScreen({ status, onBack, onStop }: Props) {
+export default function AlightRideScreen({ status, onStop }: Props) {
   const { plan, passed, ended } = status;
   const last = plan.stops.length - 1;
   const left = last - passed;
@@ -26,12 +27,12 @@ export default function AlightRideScreen({ status, onBack, onStop }: Props) {
   const next = plan.stops[Math.min(passed + 1, last)];
 
   return (
-    <View style={styles.container}>
-      <Pressable onPress={onBack} hitSlop={8}>
-        <Text style={styles.back}>‹ 홈</Text>
-      </Pressable>
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={styles.content}
+    >
       <Text style={styles.title}>
-        {plan.routeName}번 · {dest.name} {ended ? '' : '가는 중'}
+        {dest.name} {ended ? '' : '가는 중'}
       </Text>
       <View style={styles.card}>
         {ended ? (
@@ -46,115 +47,131 @@ export default function AlightRideScreen({ status, onBack, onStop }: Props) {
             <Text style={styles.muted}>다음 정류장: {next.name}</Text>
           </>
         )}
+        <View style={styles.bar}>
+          <View style={[styles.fill, { width: `${(passed / last) * 100}%` }]} />
+        </View>
       </View>
-      <View style={styles.bar}>
-        <View style={[styles.fill, { width: `${(passed / last) * 100}%` }]} />
-      </View>
-      <ScrollView>
+      <Section
+        footer={
+          plan.voice ? '이어폰 연결되면 음성으로도 알려줘요' : '음성 알림 꺼짐'
+        }
+      >
         {plan.stops.map((s, i) => {
           if (i < passed - 1) {
             return null;
           }
           const done = i <= passed;
           return (
-            <View key={s.seq} style={styles.stop}>
-              <View
-                style={[
-                  styles.dot,
-                  done && styles.dotDone,
-                  i === passed + 1 && styles.dotNext,
-                  i === alertAt && i > passed && styles.dotAlert,
-                  i === last && styles.dotDest,
-                ]}
-              />
-              <Text style={[styles.stopName, done && styles.doneText]}>
-                {s.name}
-              </Text>
-              {i === passed + 1 && i !== last && (
-                <Text style={styles.tagBlue}>다음</Text>
-              )}
-              {i === alertAt && i > passed && (
-                <Text style={styles.tagAlert}>🔔 여기서 알림</Text>
-              )}
-              {i === last && <Text style={styles.tagDest}>하차</Text>}
-            </View>
+            <Row
+              key={s.seq}
+              leading={
+                <View
+                  style={[
+                    styles.dot,
+                    done && styles.dotDone,
+                    i === passed + 1 && styles.dotNext,
+                    i === alertAt && i > passed && styles.dotAlert,
+                    i === last && styles.dotDest,
+                  ]}
+                />
+              }
+              title={s.name}
+              titleStyle={done && styles.doneText}
+              trailing={
+                <>
+                  {i === passed + 1 && i !== last && (
+                    <Tag text="다음" color={C.accent} />
+                  )}
+                  {i === alertAt && i > passed && (
+                    <Tag text="여기서 알림" color={C.warning} />
+                  )}
+                  {i === last && <Tag text="하차" color={C.danger} />}
+                </>
+              }
+            />
           );
         })}
-      </ScrollView>
-      <Text style={styles.muted}>
-        {plan.voice
-          ? '🎧 이어폰 연결되면 음성으로도 알려줘요'
-          : '음성 알림 꺼짐'}
-      </Text>
+      </Section>
       {!ended && (
-        <Pressable style={styles.stopButton} onPress={onStop}>
+        <Pressable
+          onPress={onStop}
+          android_ripple={{ color: C.onDangerContainer, foreground: true }}
+          style={({ pressed }) => [
+            styles.stopButton,
+            IOS && pressed && styles.pressed,
+          ]}
+        >
           <Text style={styles.stopText}>알림 끄기</Text>
         </Pressable>
       )}
-    </View>
+    </ScrollView>
   );
 }
 
-const tag = {
-  fontSize: 11,
-  borderRadius: 8,
-  paddingHorizontal: 6,
-  overflow: 'hidden' as const,
-};
-
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  back: { color: BLUE, fontSize: 15, marginBottom: 8 },
-  title: { fontSize: 18, fontWeight: '700', marginBottom: 8 },
+  content: { paddingBottom: 40 },
+  title: {
+    fontSize: IOS ? 15 : 14,
+    color: C.textSecondary,
+    paddingHorizontal: IOS ? 20 : 16,
+    paddingTop: IOS ? 0 : 8,
+  },
   card: {
-    padding: 16,
-    borderRadius: 8,
-    backgroundColor: '#f2f4f7',
+    marginHorizontal: 16,
+    marginTop: 12,
+    padding: 20,
+    borderRadius: IOS ? 26 : 24,
+    backgroundColor: C.card,
     alignItems: 'center',
-    marginBottom: 10,
   },
-  muted: { fontSize: 12, color: '#777', marginVertical: 4 },
-  big: { fontSize: 44, fontWeight: '700', color: BLUE },
+  muted: { fontSize: 13, color: C.textSecondary, marginVertical: 4 },
+  big: {
+    fontSize: 52,
+    fontWeight: IOS ? '700' : '400',
+    color: C.accent,
+  },
   unit: { fontSize: 20 },
-  ended: { fontSize: 16, fontWeight: '600', paddingVertical: 12 },
+  ended: {
+    fontSize: 17,
+    fontWeight: '600',
+    color: C.text,
+    paddingVertical: 12,
+  },
   bar: {
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#e5e7ec',
+    alignSelf: 'stretch',
+    height: IOS ? 6 : 4,
+    borderRadius: 3,
+    backgroundColor: C.fill,
     overflow: 'hidden',
-    marginBottom: 8,
+    marginTop: 16,
   },
-  fill: { height: 8, backgroundColor: BLUE },
-  stop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 9,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-  },
-  stopName: { flex: 1, fontSize: 15 },
-  doneText: { color: '#aaa' },
+  fill: { height: '100%', backgroundColor: C.accent },
+  doneText: { color: C.textSecondary },
   dot: {
     width: 12,
     height: 12,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: '#bbb',
-    marginRight: 10,
+    borderColor: C.separator,
   },
-  dotDone: { borderColor: '#ccc', backgroundColor: '#ccc' },
-  dotNext: { borderColor: BLUE, backgroundColor: BLUE },
-  dotAlert: { borderColor: '#f29900' },
-  dotDest: { borderColor: '#d93025', backgroundColor: '#d93025' },
-  tagBlue: { ...tag, backgroundColor: BLUE, color: 'white' },
-  tagAlert: { ...tag, backgroundColor: '#fef3e0', color: '#b06000' },
-  tagDest: { ...tag, backgroundColor: '#d93025', color: 'white' },
+  dotDone: { borderColor: C.fill, backgroundColor: C.fill },
+  dotNext: { borderColor: C.accent, backgroundColor: C.accent },
+  dotAlert: { borderColor: C.warning },
+  dotDest: { borderColor: C.danger, backgroundColor: C.danger },
   stopButton: {
-    padding: 14,
-    borderRadius: 8,
-    backgroundColor: '#fdecea',
+    marginHorizontal: 16,
+    marginTop: 24,
+    height: IOS ? 52 : 56,
+    borderRadius: IOS ? 26 : 28,
+    backgroundColor: C.dangerContainer,
     alignItems: 'center',
-    marginTop: 8,
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
-  stopText: { color: '#c5221f', fontWeight: '700' },
+  pressed: { opacity: 0.7 },
+  stopText: {
+    color: C.onDangerContainer,
+    fontSize: IOS ? 17 : 16,
+    fontWeight: IOS ? '600' : '500',
+  },
 });

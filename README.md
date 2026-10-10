@@ -147,6 +147,18 @@ simulator. API calls go through a `/app/proxy` that adds the keys server-side
 (`web/proxy.ts`), and the alight alert runs on a simulated ride or the
 browser's GPS. `npm run web` builds it and serves it at `/app/` (this is what
 the Render test site runs). Native widget layouts still need Xcode / Android Studio.
+Add `?os=android` to the address for the Android look (iOS look by default).
+The preview only approximates both: navigation bars, sheets and Liquid Glass
+are native on the phones.
+
+## Native look
+
+App screens follow each platform: iOS uses native navigation bars, large
+titles, search and sheets (`react-native-screens`), system colors and, on
+iOS 26 built with Xcode 26, Liquid Glass buttons (`@callstack/liquid-glass`).
+Android uses Material 3 roles from `android/app/src/main/res/values*/colors.xml`,
+which follow the wallpaper on Android 12+ and dark mode. Shared pieces live in
+`src/ui/`. After pulling this, run `bundle exec pod install` in `ios/` again.
 
 Android widget logic has JVM unit tests in `android/app/src/test`
 (`./gradlew test`).
