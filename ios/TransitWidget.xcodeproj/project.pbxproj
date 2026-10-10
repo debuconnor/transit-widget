@@ -7,19 +7,20 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0476ED3BF7808D23FC50B125 /* AlightTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F16B2AF52EFF7E6A73C4CB1F /* AlightTracker.swift */; };
 		0BBE47976B02D05D92A595E3 /* TransitAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 262B82C044D85F3D5C50FDCB /* TransitAPI.swift */; };
 		0C80B921A6F3F58F76C31292 /* libPods-TransitWidget.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5DCACB8F33CDC322A6C60F78 /* libPods-TransitWidget.a */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
+		145861C3288DEA65946F2411 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		15359D3180DF3C43383F4D5C /* TransitWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 6C6A4395B02418704D5D6851 /* TransitWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5F15D9ED30E646C7A7BF8C69 /* AlightAlert.mm in Sources */ = {isa = PBXBuildFile; fileRef = 85F78EA79AACC001C44BE8BF /* AlightAlert.mm */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		772FF72CA97ECA9EB0D65760 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 321017E631C602DB2B992146 /* Foundation.framework */; };
 		79FC07AD265CF8403D77C493 /* WidgetReloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3205A3D483BD12C689E47CF2 /* WidgetReloader.swift */; };
-		0476ED3BF7808D23FC50B125 /* AlightTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = F16B2AF52EFF7E6A73C4CB1F /* AlightTracker.swift */; };
-		F63521ACC3EB40F0E21447ED /* AlightController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06511A2F9555BED2C139E5BE /* AlightController.swift */; };
-		5F15D9ED30E646C7A7BF8C69 /* AlightAlert.mm in Sources */ = {isa = PBXBuildFile; fileRef = 85F78EA79AACC001C44BE8BF /* AlightAlert.mm */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		CCF27257A4B248233C4E8D8B /* TransitHomeWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42CCBAD536974C1DA6A4B0EA /* TransitHomeWidget.swift */; };
 		E6E8DC62B21095BF507DB965 /* WidgetBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = CC399F8B67884AE0C98712EE /* WidgetBridge.mm */; };
+		F63521ACC3EB40F0E21447ED /* AlightController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06511A2F9555BED2C139E5BE /* AlightController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -47,6 +48,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		06511A2F9555BED2C139E5BE /* AlightController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AlightController.swift; path = TransitWidget/AlightController.swift; sourceTree = "<group>"; };
 		13B07F961A680F5B00A75B9A /* TransitWidget.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TransitWidget.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		13B07FB51A68108700A75B9A /* Images.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Images.xcassets; path = TransitWidget/Images.xcassets; sourceTree = "<group>"; };
 		13B07FB61A68108700A75B9A /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = Info.plist; path = TransitWidget/Info.plist; sourceTree = "<group>"; };
@@ -54,9 +56,6 @@
 		1C171F4DD8195CFCDAA28E41 /* TransitWidget.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; name = TransitWidget.entitlements; path = TransitWidget/TransitWidget.entitlements; sourceTree = "<group>"; };
 		262B82C044D85F3D5C50FDCB /* TransitAPI.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TransitAPI.swift; sourceTree = "<group>"; };
 		3205A3D483BD12C689E47CF2 /* WidgetReloader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = WidgetReloader.swift; path = TransitWidget/WidgetReloader.swift; sourceTree = "<group>"; };
-		F16B2AF52EFF7E6A73C4CB1F /* AlightTracker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AlightTracker.swift; path = TransitWidget/AlightTracker.swift; sourceTree = "<group>"; };
-		06511A2F9555BED2C139E5BE /* AlightController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AlightController.swift; path = TransitWidget/AlightController.swift; sourceTree = "<group>"; };
-		85F78EA79AACC001C44BE8BF /* AlightAlert.mm */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.objcpp; name = AlightAlert.mm; path = TransitWidget/AlightAlert.mm; sourceTree = "<group>"; };
 		321017E631C602DB2B992146 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		3B4392A12AC88292D35C810B /* Pods-TransitWidget.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-TransitWidget.debug.xcconfig"; path = "Target Support Files/Pods-TransitWidget/Pods-TransitWidget.debug.xcconfig"; sourceTree = "<group>"; };
 		42CCBAD536974C1DA6A4B0EA /* TransitHomeWidget.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TransitHomeWidget.swift; sourceTree = "<group>"; };
@@ -66,9 +65,11 @@
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = TransitWidget/AppDelegate.swift; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = TransitWidget/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		824AA832D8A553CFEEA9A714 /* TransitWidgetExtension.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = TransitWidgetExtension.entitlements; sourceTree = "<group>"; };
+		85F78EA79AACC001C44BE8BF /* AlightAlert.mm */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.objcpp; name = AlightAlert.mm; path = TransitWidget/AlightAlert.mm; sourceTree = "<group>"; };
 		BC17252456C0F075D537DD0D /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		CC399F8B67884AE0C98712EE /* WidgetBridge.mm */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.objcpp; name = WidgetBridge.mm; path = TransitWidget/WidgetBridge.mm; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
+		F16B2AF52EFF7E6A73C4CB1F /* AlightTracker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AlightTracker.swift; path = TransitWidget/AlightTracker.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -117,7 +118,6 @@
 				BC17252456C0F075D537DD0D /* Info.plist */,
 				824AA832D8A553CFEEA9A714 /* TransitWidgetExtension.entitlements */,
 			);
-			name = TransitWidgetExtension;
 			path = TransitWidgetExtension;
 			sourceTree = "<group>";
 		};
@@ -261,6 +261,7 @@
 			files = (
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
+				145861C3288DEA65946F2411 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -391,6 +392,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = TransitWidget/TransitWidget.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = CBF2P9FD5Z;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = TransitWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
@@ -422,6 +424,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = TransitWidget/TransitWidget.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = CBF2P9FD5Z;
 				INFOPLIST_FILE = TransitWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -447,7 +450,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				APP_ID_PREFIX = com.transitwidget;
+				APP_ID_PREFIX = com.devconnor.transitwidget;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
 				CLANG_CXX_LIBRARY = "libc++";
@@ -505,6 +508,10 @@
 				);
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
+				OTHER_CFLAGS = (
+					"$(inherited)",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
+				);
 				OTHER_CPLUSPLUSFLAGS = (
 					"$(OTHER_CFLAGS)",
 					"-DFOLLY_NO_CONFIG",
@@ -512,8 +519,13 @@
 					"-DFOLLY_USE_LIBCPP=1",
 					"-DFOLLY_CFG_NO_COROUTINES=1",
 					"-DFOLLY_HAVE_CLOCK_GETTIME=1",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
 				);
+				PODFILE_DIR = "$(SRCROOT)";
+				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
+				USE_HERMES = true;
 			};
 			name = Debug;
 		};
@@ -521,7 +533,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				APP_ID_PREFIX = com.transitwidget;
+				APP_ID_PREFIX = com.devconnor.transitwidget;
 				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_CXX_LANGUAGE_STANDARD = "c++20";
 				CLANG_CXX_LIBRARY = "libc++";
@@ -571,6 +583,10 @@
 					"\"$(inherited)\"",
 				);
 				MTL_ENABLE_DEBUG_INFO = NO;
+				OTHER_CFLAGS = (
+					"$(inherited)",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
+				);
 				OTHER_CPLUSPLUSFLAGS = (
 					"$(OTHER_CFLAGS)",
 					"-DFOLLY_NO_CONFIG",
@@ -578,8 +594,12 @@
 					"-DFOLLY_USE_LIBCPP=1",
 					"-DFOLLY_CFG_NO_COROUTINES=1",
 					"-DFOLLY_HAVE_CLOCK_GETTIME=1",
+					"-DRCT_REMOVE_LEGACY_ARCH=1",
 				);
+				PODFILE_DIR = "$(SRCROOT)";
+				REACT_NATIVE_PATH = "${PODS_ROOT}/../../node_modules/react-native";
 				SDKROOT = iphoneos;
+				USE_HERMES = true;
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -590,6 +610,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = TransitWidgetExtension/TransitWidgetExtension.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = CBF2P9FD5Z;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TransitWidgetExtension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -615,6 +636,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = TransitWidgetExtension/TransitWidgetExtension.entitlements;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = CBF2P9FD5Z;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TransitWidgetExtension/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
